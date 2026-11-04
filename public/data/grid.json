@@ -1,0 +1,156 @@
+{
+ "built": "2026-11-04",
+ "sources": {
+  "boundaries": "Natural Earth 1:10m admin-1 (public domain)",
+  "landcover": "ESA WorldCover 2021 v200, 10 m (CC BY 4.0, (c) ESA WorldCover project)",
+  "leaftype": "Copernicus Sentinel-2 L2A, leaf-off scenes March 2022/2025 (AWS sentinel-cogs)",
+  "elevation": "Copernicus DEM GLO-30 ((c) DLR e.V. 2010-2014 and (c) Airbus 2014-2018, ESA)"
+ },
+ "available": {
+  "base": true,
+  "soil": false,
+  "gbif": false
+ },
+ "gbif": {},
+ "layers": [
+  {
+   "name": "region",
+   "description": "0 outside Belgium, 1 Flanders, 2 Wallonia, 3 Brussels",
+   "scale": "code"
+  },
+  {
+   "name": "tree",
+   "description": "tree cover fraction (WorldCover)",
+   "scale": "percent"
+  },
+  {
+   "name": "conifer",
+   "description": "conifer share of tree cover (Sentinel-2 leaf-off NDVI); 255 = no trees",
+   "scale": "percent"
+  },
+  {
+   "name": "grass",
+   "description": "grassland fraction (WorldCover)",
+   "scale": "percent"
+  },
+  {
+   "name": "shrub",
+   "description": "shrubland fraction (WorldCover)",
+   "scale": "percent"
+  },
+  {
+   "name": "crop",
+   "description": "cropland fraction (WorldCover)",
+   "scale": "percent"
+  },
+  {
+   "name": "built",
+   "description": "built-up fraction (WorldCover)",
+   "scale": "percent"
+  },
+  {
+   "name": "wet",
+   "description": "water + herbaceous wetland fraction (WorldCover)",
+   "scale": "percent"
+  },
+  {
+   "name": "edge",
+   "description": "forest edge density: share of fine tree pixels touching open land",
+   "scale": "percent"
+  },
+  {
+   "name": "elev",
+   "description": "mean elevation (Copernicus DEM)",
+   "scale": "metres / 3"
+  },
+  {
+   "name": "slope",
+   "description": "mean slope (Copernicus DEM)",
+   "scale": "degrees * 5"
+  },
+  {
+   "name": "tpi",
+   "description": "topographic position: elevation minus 2 km neighbourhood mean",
+   "scale": "metres + 128"
+  },
+  {
+   "name": "ph",
+   "description": "topsoil pH(H2O) 5-15 cm (SoilGrids)",
+   "scale": "pH * 10; 255 missing"
+  },
+  {
+   "name": "clay",
+   "description": "topsoil clay 5-15 cm (SoilGrids)",
+   "scale": "percent; 255 missing"
+  },
+  {
+   "name": "sand",
+   "description": "topsoil sand 5-15 cm (SoilGrids)",
+   "scale": "percent; 255 missing"
+  },
+  {
+   "name": "soc",
+   "description": "topsoil organic carbon 5-15 cm (SoilGrids)",
+   "scale": "g/kg (capped 254); 255 missing"
+  },
+  {
+   "name": "obs_boletus_edulis",
+   "description": "GBIF observation density of Boletus edulis",
+   "scale": "log-scaled smoothed record density, 0-254"
+  },
+  {
+   "name": "obs_cantharellus_cibarius",
+   "description": "GBIF observation density of Cantharellus cibarius",
+   "scale": "log-scaled smoothed record density, 0-254"
+  },
+  {
+   "name": "obs_imleria_badia",
+   "description": "GBIF observation density of Imleria badia",
+   "scale": "log-scaled smoothed record density, 0-254"
+  },
+  {
+   "name": "obs_macrolepiota_procera",
+   "description": "GBIF observation density of Macrolepiota procera",
+   "scale": "log-scaled smoothed record density, 0-254"
+  },
+  {
+   "name": "obs_craterellus_cornucopioides",
+   "description": "GBIF observation density of Craterellus cornucopioides",
+   "scale": "log-scaled smoothed record density, 0-254"
+  },
+  {
+   "name": "obs_hydnum_repandum",
+   "description": "GBIF observation density of Hydnum repandum",
+   "scale": "log-scaled smoothed record density, 0-254"
+  },
+  {
+   "name": "obs_lepista_nuda",
+   "description": "GBIF observation density of Lepista nuda",
+   "scale": "log-scaled smoothed record density, 0-254"
+  },
+  {
+   "name": "obs_pleurotus_ostreatus",
+   "description": "GBIF observation density of Pleurotus ostreatus",
+   "scale": "log-scaled smoothed record density, 0-254"
+  },
+  {
+   "name": "obs_morchella_esculenta",
+   "description": "GBIF observation density of Morchella esculenta",
+   "scale": "log-scaled smoothed record density, 0-254"
+  },
+  {
+   "name": "obs_laetiporus_sulphureus",
+   "description": "GBIF observation density of Laetiporus sulphureus",
+   "scale": "log-scaled smoothed record density, 0-254"
+  }
+ ],
+ "grid": {
+  "lon0": 2.5,
+  "lat1": 51.52,
+  "dlon": 0.0075,
+  "dlat": 0.005,
+  "cols": 524,
+  "rows": 408,
+  "order": "row-major, first row is the northern edge"
+ }
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>WeChMap — Mushroom map of Belgium</title>
+    <meta name="description" content="Find the best places to forage the 10 most picked wild mushrooms in Belgium, from soil, vegetation, observations and live weather. Log your own finds." />
+    <meta name="theme-color" content="#3d2b1f" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  </head>
+  <body>
+    <div id="map" aria-label="Map"></div>
+
+    <header id="topbar">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="" width="26" height="26" />
+        <span>WeChMap</span>
+        <button id="btnInfo" class="icon-btn" aria-label="About the selected species"></button>
+      </div>
+      <nav id="chips" class="chips" aria-label="Species"></nav>
+    </header>
+
+    <div id="status" class="status" hidden></div>
+
+    <div id="controls">
+      <div class="row">
+        <div class="seg" id="mode" role="group" aria-label="Map mode">
+          <button data-mode="now">Now</button>
+          <button data-mode="habitat">Habitat</button>
+        </div>
+        <div id="dayWrap" class="day">
+          <input type="range" id="day" min="0" max="7" value="0" aria-label="Day" />
+          <span id="dayLabel">Today</span>
+        </div>
+      </div>
+      <div id="legend"></div>
+      <div id="modeHint" class="muted small"></div>
+    </div>
+
+    <div class="fabs">
+      <button id="btnLocate" class="fab" aria-label="My location" title="My location"></button>
+      <button id="btnSpots" class="fab" aria-label="Top spots in view" title="Top spots in view"></button>
+      <button id="btnAdd" class="fab primary" aria-label="Add a find" title="Add a find"></button>
+      <button id="btnMenu" class="fab" aria-label="Menu" title="Menu"></button>
+    </div>
+
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="placeBar">
+      <p>Move the map to put the cross on your find, or use GPS.</p>
+      <div class="actions">
+        <button id="placeHere" class="btn primary">Place here</button>
+        <button id="placeGps" class="btn">Use my GPS</button>
+        <button id="placeCancel" class="btn">Cancel</button>
+      </div>
+    </div>
+
+    <section id="sheet" class="sheet" aria-hidden="true">
+      <div class="sheet-handle"><span></span></div>
+      <button class="sheet-close icon-btn" aria-label="Close"></button>
+      <div class="sheet-body"></div>
+    </section>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

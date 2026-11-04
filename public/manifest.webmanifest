@@ -1,0 +1,17 @@
+{
+  "name": "WeChMap — Mushroom map of Belgium",
+  "short_name": "WeChMap",
+  "description": "Where to forage the 10 most picked wild mushrooms in Belgium, from soil, vegetation, observations and live weather. Log your finds.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#3d2b1f",
+  "theme_color": "#3d2b1f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

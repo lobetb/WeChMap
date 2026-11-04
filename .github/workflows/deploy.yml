@@ -1,0 +1,57 @@
+name: Build & deploy app
+
+# Enriches the committed habitat grid with fresh GBIF observations and SoilGrids soil data,
+# runs the tests, builds the PWA and publishes it on GitHub Pages.
+# Runs on every push to the default branch, weekly (to refresh observations) and on demand.
+on:
+  push:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install data tools
+        run: pip install numpy rasterio
+      - name: Enrich grid with SoilGrids + GBIF
+        # The script is failure-tolerant: if a service is down the app still works with the base grid.
+        run: python tools/build_grid.py enrich
+        timeout-minutes: 60
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
