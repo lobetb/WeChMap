@@ -239,8 +239,10 @@ table.factors td:last-child { text-align: right; width: 44px; color: var(--muted
 #toast.show { opacity: .95; transform: translate(-50%, 0); }
 
 @media (min-width: 800px) {
-  .sheet { left: 12px; right: auto; width: 440px; bottom: 140px; border-radius: 18px; margin: 0; max-height: calc(100vh - 250px);
-    transform: translateY(calc(100% + 160px)); }
+  /* --controls-h is measured at runtime (the hint text can wrap), so the panel always clears the legend */
+  .sheet { left: 12px; right: auto; width: 440px; bottom: calc(var(--controls-h, 128px) + 24px); border-radius: 18px; margin: 0;
+    max-height: calc(100vh - var(--controls-h, 128px) - 120px);
+    transform: translateY(calc(100% + var(--controls-h, 128px) + 40px)); }
   .sheet.open { transform: none; }
   #controls { left: 12px; bottom: 12px; }
 }

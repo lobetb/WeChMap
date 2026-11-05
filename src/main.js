@@ -226,6 +226,12 @@ function buildChrome() {
   });
   map.on('moveend', savePrefs);
   $('#legend').innerHTML = legendHtml();
+  // keep the floating info panel (wide screens) above the bottom controls, whatever their height
+  const controls = $('#controls');
+  const setControlsH = () =>
+    document.documentElement.style.setProperty('--controls-h', Math.ceil(controls.getBoundingClientRect().height) + 'px');
+  if ('ResizeObserver' in window) new ResizeObserver(setControlsH).observe(controls);
+  setControlsH();
   $('#status').addEventListener('click', () => ($('#status').hidden = true));
 }
 
