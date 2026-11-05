@@ -5,12 +5,17 @@ import SPECIES from './species.json';
 import { Grid, findBoostField } from './grid.js';
 import { fetchWeather, todayIndex, timingLattice, LATTICE, localWeather } from './weather.js';
 import { habitatScore, weatherFactors, seasonWeight, evidenceFromObs, label, fineHostWeights, fineSuitability } from './model.js';
-import { FineTiles, FINE_CLASS_NAMES, fineXY, fineLatLon } from './fine.js';
+import { FineTiles, fineXY, fineLatLon } from './fine.js';
 import { listFinds, saveFind, deleteFind, compressPhoto, exportGeoJSON, importGeoJSON } from './finds.js';
 import { ScoreLayer, baseLayers, referenceOverlays, gbifLayer, rampCss } from './layers.js';
 import { $, $$, esc, ICONS, Sheet, toast, fmtDate, distanceKm } from './ui.js';
 import { REGION_RULES, SAFETY } from './texts.js';
+import { t, LANG, LANGS, LOCALE, MONTHS, setLang, spName, spText, labelT } from './i18n.js';
 import { isNative, saveTextFile, onBackButton } from './native.js';
+
+/** Number formatted for the current language (decimal comma in French). */
+const num = (x, digits = 1) => Number(x).toLocaleString(LOCALE, { maximumFractionDigits: digits });
+const tr = t; // alias for places where a local variable `t` (timing) shadows the translator
 
 const BASE = import.meta.env.BASE_URL;
 const SP = Object.fromEntries(SPECIES.map((s) => [s.id, s]));
@@ -100,12 +105,12 @@ const sheet = new Sheet($('#sheet'));
 // ------------------------------------------------------------------ boot
 async function boot() {
   buildChrome();
-  setStatus('Loading habitat data…');
+  setStatus(t('status.loading'));
   try {
     [state.grid, state.fine] = await Promise.all([Grid.load(BASE, SPECIES), FineTiles.load(BASE)]);
   } catch (e) {
     console.error(e);
-    setStatus(`Could not load habitat data (${e.message || e}). Check your connection and reload.`, 'error');
+    setStatus(t('status.loadFail', { err: e.message || e }), 'error');
     return;
   }
   scoreLayer = new ScoreLayer(state.grid, { opacity: 0.8, className: 'score-layer' }).addTo(map);
@@ -123,7 +128,7 @@ async function boot() {
   renderFinds();
   applyOverlays();
   recompute();
-  setStatus('Fetching live weather…');
+  setStatus(t('status.fetchWx'));
   await loadWeather();
 }
 
@@ -133,12 +138,12 @@ async function loadWeather(force = false) {
     state.today = todayIndex(state.wx);
     const maxAhead = Math.min(7, state.wx.days.length - 1 - state.today);
     $('#day').max = String(maxAhead);
-    if (state.wx.stale) setStatus('Offline — using weather from ' + new Date(state.wx.fetched).toLocaleString('en-GB'), 'warn');
+    if (state.wx.stale) setStatus(t('status.offlineWx', { date: new Date(state.wx.fetched).toLocaleString(LOCALE) }), 'warn');
     else setStatus(null);
   } catch (e) {
     console.warn(e);
     state.wx = null;
-    setStatus('Live weather unavailable — "Now" uses the seasonal calendar only.', 'warn');
+    setStatus(t('status.noWx'), 'warn');
   }
   updateDayLabel();
   recompute();
@@ -164,14 +169,20 @@ function buildChrome() {
   $('#btnMenu').innerHTML = ICONS.menu;
   $('#btnInfo').innerHTML = ICONS.info;
   $('.sheet-close').innerHTML = ICONS.close;
+  document.documentElement.lang = LANG;
+  $$('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  $$('[data-i18n-aria]').forEach((el) => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+    if (el.title) el.title = t(el.dataset.i18nAria);
+  });
 
   const chips = $('#chips');
   chips.innerHTML =
-    `<button class="chip" data-sp="all"><span class="dot all"></span>All species</button>` +
+    `<button class="chip" data-sp="all"><span class="dot all"></span>${esc(t('chip.all'))}</button>` +
     SPECIES.map(
       (s) =>
         `<button class="chip" data-sp="${s.id}"><span class="dot" style="background:${s.color}"></span>${esc(
-          s.names.en,
+          spName(s),
         )}<span class="badge" data-badge="${s.id}"></span></button>`,
     ).join('');
   chips.addEventListener('click', (e) => {
@@ -216,7 +227,7 @@ function buildChrome() {
       stopPlacing();
       openFindForm({ lat: p[0], lon: p[1] });
     } catch (e) {
-      toast('Location unavailable: ' + e.message);
+      toast(t('loc.unavailable') + ': ' + e.message);
     }
   });
 
@@ -257,16 +268,16 @@ function selectSpecies(id) {
 function updateDayLabel() {
   const el = $('#dayLabel');
   if (!state.wx) {
-    el.textContent = 'Today';
+    el.textContent = t('day.today');
     return;
   }
   const d = state.wx.days[state.today + state.dayOffset];
-  el.textContent = state.dayOffset === 0 ? 'Today' : state.dayOffset === 1 ? 'Tomorrow' : fmtDate(d);
+  el.textContent = state.dayOffset === 0 ? t('day.today') : state.dayOffset === 1 ? t('day.tomorrow') : fmtDate(d);
 }
 
 function legendHtml() {
   const stops = Array.from({ length: 11 }, (_, i) => rampCss(i / 10)).join(',');
-  return `<div class="ramp" style="background:linear-gradient(90deg,${stops})"></div><div class="ramp-labels"><span>Unlikely</span><span>Likely</span></div>`;
+  return `<div class="ramp" style="background:linear-gradient(90deg,${stops})"></div><div class="ramp-labels"><span>${t('legend.unlikely')}</span><span>${t('legend.likely')}</span></div>`;
 }
 
 // "in season now" badges on chips: national median timing today
@@ -276,7 +287,7 @@ function updateChipBadges() {
     if (!el) continue;
     const t = nationalTiming(sp);
     el.className = 'badge ' + (t >= 0.45 ? 'hot' : t >= 0.2 ? 'warm' : '');
-    el.title = t >= 0.45 ? 'Fruiting conditions good' : t >= 0.2 ? 'Some chance' : 'Out of season';
+    el.title = t >= 0.45 ? tr('badge.hot') : t >= 0.2 ? tr('badge.warm') : tr('badge.off');
   }
 }
 
@@ -376,12 +387,11 @@ function recompute() {
   updateHint();
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** Main fruiting months, e.g. "Aug–Nov" (handles seasons that wrap over New Year). */
 function seasonRange(sp) {
   const on = sp.months.map((w) => w >= 0.5);
   let start = on.findIndex((v, i) => v && !on[(i + 11) % 12]);
-  if (start < 0) return 'all year';
+  if (start < 0) return t('season.allYear');
   let end = start;
   while (on[(end + 1) % 12] && (end + 1) % 12 !== start) end = (end + 1) % 12;
   return start === end ? MONTHS[start] : `${MONTHS[start]}–${MONTHS[end]}`;
@@ -389,36 +399,40 @@ function seasonRange(sp) {
 
 /** Why a species scores low right now (season or the most limiting weather factor), or null. */
 function lowConditionsReason(sp) {
-  const t = nationalTiming(sp, state.dayOffset);
-  if (t >= 0.2) return null;
+  const tim = nationalTiming(sp, state.dayOffset);
+  if (tim >= 0.2) return null;
   const date = state.wx ? state.wx.days[state.today + state.dayOffset] + 'T12:00:00Z' : new Date();
-  if (seasonWeight(sp, date) < 0.3) return `out of season (best ${seasonRange(sp)})`;
-  if (!state.wx) return 'end of its season';
+  if (seasonWeight(sp, date) < 0.3) return t('why.outOfSeason', { range: seasonRange(sp) });
+  if (!state.wx) return t('why.endSeason');
   // weather at the centre of Belgium
   const k = Math.round((50.6 - LATTICE.lat0) / LATTICE.dlat) * LATTICE.nlon + Math.round((4.5 - LATTICE.lon0) / LATTICE.dlon);
   const wf = weatherFactors(sp, state.wx.points[k], state.today + state.dayOffset);
   const f = wf.factors;
   const worst = Object.entries(f).sort((a, b) => a[1] - b[1])[0][0];
   if (worst === 'temperature' && wf.soilT != null)
-    return wf.soilT < sp.soilTemp[1]
-      ? `soil too cold (${wf.soilT.toFixed(0)} °C, it prefers ${sp.soilTemp[1]}–${sp.soilTemp[2]} °C)`
-      : `soil too warm (${wf.soilT.toFixed(0)} °C, it prefers ${sp.soilTemp[1]}–${sp.soilTemp[2]} °C)`;
-  if (worst === 'rain') return `too little rain ${sp.rain.from}–${sp.rain.to} days ago (${Math.round(wf.rainMm ?? 0)} mm, needs ≈${sp.rain.optimum} mm)`;
-  if (worst === 'moisture') return 'soils too dry';
-  if (worst === 'frost') return `recent frosts (${wf.frostDays} nights)`;
-  return 'end of its season';
+    return t(wf.soilT < sp.soilTemp[1] ? 'why.cold' : 'why.warm', {
+      t: num(wf.soilT, 0),
+      a: num(sp.soilTemp[1]),
+      b: num(sp.soilTemp[2]),
+    });
+  if (worst === 'rain')
+    return t('why.dry', { from: sp.rain.from, to: sp.rain.to, mm: Math.round(wf.rainMm ?? 0), opt: sp.rain.optimum });
+  if (worst === 'moisture') return t('why.soilDry');
+  if (worst === 'frost') return t('why.frost', { n: wf.frostDays });
+  return t('why.endSeason');
 }
 
 function updateHint() {
   const el = $('#modeHint');
   if (state.mode === 'habitat') {
-    el.textContent = 'Where it can grow (any time of year)';
+    el.textContent = t('hint.habitat');
     return;
   }
   const sp = state.species !== 'all' && SP[state.species];
   const why = sp && lowConditionsReason(sp);
   if (why) {
-    el.innerHTML = `<b>Few ${esc(sp.names.en.toLowerCase())} expected now:</b> ${esc(why)}. <button class="link" id="toHabitat">Show where it grows</button>`;
+    const name = LANG === 'en' ? spName(sp).toLowerCase() : spName(sp);
+    el.innerHTML = `<b>${esc(t('hint.few', { name }))}</b> ${esc(why)}. <button class="link" id="toHabitat">${esc(t('hint.showHabitat'))}</button>`;
     $('#toHabitat').addEventListener('click', () => {
       state.mode = 'habitat';
       markMode();
@@ -427,7 +441,7 @@ function updateHint() {
     });
     return;
   }
-  el.textContent = state.wx ? 'Chance of finding it on the selected day' : 'Seasonal estimate (no live weather)';
+  el.textContent = state.wx ? t('hint.now') : t('hint.seasonal');
 }
 
 function displayScale(scores) {
@@ -516,7 +530,7 @@ async function locate() {
     const p = await getPosition();
     map.flyTo(p, Math.max(map.getZoom(), 13));
   } catch (e) {
-    toast('Location unavailable' + (e.message ? ': ' + e.message : ''));
+    toast(t('loc.unavailable') + (e.message ? ': ' + e.message : ''));
   }
 }
 
@@ -577,7 +591,7 @@ async function showSpot(lat, lon) {
   if (!g) return;
   const i = g.index(lat, lon);
   if (!g.inBelgium(i)) {
-    toast('Outside Belgium — no habitat data here.');
+    toast(t('spot.outside'));
     return;
   }
   const fineCls = state.fine ? await state.fine.classAt(lat, lon) : null;
@@ -588,26 +602,32 @@ async function showSpot(lat, lon) {
     );
   const c = g.cell(i);
   const ranks = rankAt(i, lat, lon, fineCls);
-  const region = ['', 'Flanders', 'Wallonia', 'Brussels'][c.region];
+  const region = t('region.' + c.region);
   const wx = state.wx ? localWeather(state.wx, lat, lon, state.today + state.dayOffset) : null;
   const forest =
     c.tree < 0.05
-      ? 'Open land'
-      : `${pct(c.tree)}% trees` +
-        (c.conifer == null ? '' : c.conifer > 0.6 ? ' · mostly conifers' : c.conifer < 0.25 ? ' · mostly broadleaf' : ' · mixed');
+      ? t('spot.openLand')
+      : t('spot.trees', { p: pct(c.tree) }) +
+        (c.conifer == null
+          ? ''
+          : c.conifer > 0.6
+            ? t('spot.mostlyConifers')
+            : c.conifer < 0.25
+              ? t('spot.mostlyBroadleaf')
+              : t('spot.mixed'));
   const soil =
     c.ph != null
-      ? `pH ${c.ph.toFixed(1)} · clay ${c.clay}% · sand ${c.sand}%`
-      : '<span id="liveSoil" class="muted">loading from SoilGrids…</span>';
-  const dist = state.me ? ` · ${distanceKm(state.me, [lat, lon]).toFixed(1)} km away` : '';
+      ? esc(t('spot.soilValues', { ph: num(c.ph), clay: c.clay, sand: c.sand }))
+      : `<span id="liveSoil" class="muted">${esc(t('spot.soilLoading'))}</span>`;
+  const dist = state.me ? t('spot.away', { km: num(distanceKm(state.me, [lat, lon])) }) : '';
   const list = ranks
     .map(
       (r) => `
       <li class="rank" data-sp="${r.sp.id}">
         <span class="dot" style="background:${r.sp.color}"></span>
-        <span class="rank-name">${esc(r.sp.names.en)}<small>${esc(r.sp.latin)}</small></span>
+        <span class="rank-name">${esc(spName(r.sp))}<small>${esc(r.sp.latin)}</small></span>
         ${bar(r.score)}
-        <span class="rank-label">${label(r.score)}</span>
+        <span class="rank-label">${labelT(label(r.score))}</span>
       </li>
       <li class="rank-detail" data-detail="${r.sp.id}" hidden>
         ${detailHtml(r)}
@@ -616,33 +636,37 @@ async function showSpot(lat, lon) {
     .join('');
   const body = sheet.open(
     `
-    <h2>${state.mode === 'habitat' ? 'Habitat at this spot' : 'Chances here · ' + esc($('#dayLabel').textContent)}</h2>
+    <h2>${state.mode === 'habitat' ? esc(t('spot.titleHabitat')) : esc(t('spot.titleNow', { day: $('#dayLabel').textContent }))}</h2>
     <p class="muted">${lat.toFixed(5)}, ${lon.toFixed(5)} · ${region}${dist}</p>
     <div class="facts">
-      ${fineCls ? `<div><b>Exact spot</b><span>${esc(FINE_CLASS_NAMES[fineCls])} <small class="muted">(12 m)</small></span></div>` : ''}
-      <div><b>${fineCls ? 'Around (500 m)' : 'Vegetation'}</b><span>${forest}${c.grass > 0.2 ? ` · ${pct(c.grass)}% grassland` : ''}${
-        c.edge > 0.3 ? ' · forest edges' : ''
-      }</span></div>
-      <div><b>Soil (topsoil)</b><span>${soil}</span></div>
-      <div><b>Terrain</b><span>${c.elev} m${c.tpi < -6 ? ' · valley / hollow' : c.tpi > 8 ? ' · ridge / plateau' : ''}${
-        c.slope > 6 ? ` · slope ${Math.round(c.slope)}°` : ''
+      ${fineCls ? `<div><b>${esc(t('spot.exact'))}</b><span>${esc(t('cls.' + fineCls))} <small class="muted">(12 m)</small></span></div>` : ''}
+      <div><b>${esc(fineCls ? t('spot.around') : t('spot.vegetation'))}</b><span>${esc(forest)}${
+        c.grass > 0.2 ? esc(t('spot.grassland', { p: pct(c.grass) })) : ''
+      }${c.edge > 0.3 ? esc(t('spot.edges')) : ''}</span></div>
+      <div><b>${esc(t('spot.soil'))}</b><span>${soil}</span></div>
+      <div><b>${esc(t('spot.terrain'))}</b><span>${c.elev} m${c.tpi < -6 ? esc(t('spot.valley')) : c.tpi > 8 ? esc(t('spot.ridge')) : ''}${
+        c.slope > 6 ? esc(t('spot.slope', { d: Math.round(c.slope) })) : ''
       }</span></div>
       ${
         wx
-          ? `<div><b>Weather</b><span>Rain 14 d: ${Math.round(wx.rain14)} mm · 30 d: ${Math.round(wx.rain30)} mm · soil ${
-              wx.soilT7 != null ? wx.soilT7.toFixed(1) + ' °C' : '–'
-            }${wx.soilM != null ? ` · moisture ${Math.round(wx.soilM * 100)}%` : ''}</span></div>`
+          ? `<div><b>${esc(t('spot.weather'))}</b><span>${esc(
+              t('spot.wxLine', {
+                r14: Math.round(wx.rain14),
+                r30: Math.round(wx.rain30),
+                t: wx.soilT7 != null ? num(wx.soilT7) + ' °C' : '–',
+              }),
+            )}${wx.soilM != null ? esc(t('spot.moisture', { p: Math.round(wx.soilM * 100) })) : ''}</span></div>`
           : ''
       }
     </div>
     <ol class="ranks">${list}</ol>
     <div class="actions">
-      <button class="btn primary" id="spotAdd">${ICONS.plus} Add a find here</button>
-      <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}">${ICONS.nav} Directions</a>
-      <button class="btn" id="spotObs">${ICONS.list} Records nearby</button>
+      <button class="btn primary" id="spotAdd">${ICONS.plus} ${esc(t('spot.addHere'))}</button>
+      <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}">${ICONS.nav} ${esc(t('spot.directions'))}</a>
+      <button class="btn" id="spotObs">${ICONS.list} ${esc(t('spot.records'))}</button>
     </div>
     <div id="obsOut"></div>
-    <p class="muted small">Tap a species for the reasoning behind its score.</p>
+    <p class="muted small">${esc(t('spot.tapSpecies'))}</p>
     ${regionNote(c.region)}
   `,
     { onClose: () => spotMarker && (map.removeLayer(spotMarker), (spotMarker = null)) },
@@ -664,34 +688,37 @@ async function showSpot(lat, lon) {
 function detailHtml(r) {
   const f = r.hab.factors;
   const rows = [];
-  if (r.fineHost != null) rows.push(['Vegetation at this exact spot (12 m)', r.fineHost]);
+  if (r.fineHost != null) rows.push([t('detail.fineSpot'), r.fineHost]);
   rows.push(
-    [r.fineHost != null ? 'Host trees in the 500 m square' : 'Host vegetation', f.host],
-    ['Soil pH', f.ph],
-    ['Soil texture', f.texture],
-    ['Topography', f.topo],
+    [r.fineHost != null ? t('detail.hostSquare') : t('detail.host'), f.host],
+    [t('detail.ph'), f.ph],
+    [t('detail.texture'), f.texture],
+    [t('detail.topo'), f.topo],
   );
-  if (state.grid.hasGbif) rows.push(['Recorded nearby (GBIF)', r.ev]);
-  rows.push(['Habitat overall', r.suit]);
+  if (state.grid.hasGbif) rows.push([t('detail.gbif'), r.ev]);
+  rows.push([t('detail.habitat'), r.suit]);
   if (state.mode === 'now') {
     if (r.wf) {
-      rows.push(['Season', seasonWeight(r.sp, state.wx.days[state.today + state.dayOffset] + 'T12:00:00Z')]);
-      rows.push([`Rain ${r.sp.rain.from}–${r.sp.rain.to} days before (${Math.round(r.wf.rainMm ?? 0)} mm)`, r.wf.factors.rain]);
-      rows.push(['Soil moisture', r.wf.factors.moisture]);
-      rows.push([`Soil temperature (${r.wf.soilT != null ? r.wf.soilT.toFixed(1) + ' °C' : '–'})`, r.wf.factors.temperature]);
-      if (r.wf.frostDays) rows.push([`Frost (${r.wf.frostDays} nights)`, r.wf.factors.frost]);
+      rows.push([t('detail.season'), seasonWeight(r.sp, state.wx.days[state.today + state.dayOffset] + 'T12:00:00Z')]);
+      rows.push([
+        t('detail.rain', { from: r.sp.rain.from, to: r.sp.rain.to, mm: Math.round(r.wf.rainMm ?? 0) }),
+        r.wf.factors.rain,
+      ]);
+      rows.push([t('detail.moisture'), r.wf.factors.moisture]);
+      rows.push([t('detail.temp', { t: r.wf.soilT != null ? num(r.wf.soilT) + ' °C' : '–' }), r.wf.factors.temperature]);
+      if (r.wf.frostDays) rows.push([t('detail.frost', { n: r.wf.frostDays }), r.wf.factors.frost]);
     }
-    rows.push(['Timing overall', r.t]);
+    rows.push([t('detail.timing'), r.t]);
   }
   return `<table class="factors">${rows
     .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${bar(v, '#5b7f3a')}</td><td>${pct(v)}%</td></tr>`)
     .join('')}</table>
-    <button class="link" data-open-species="${r.sp.id}">About ${esc(r.sp.names.en)} →</button>`;
+    <button class="link" data-open-species="${r.sp.id}">${esc(t('detail.about', { name: spName(r.sp) }))}</button>`;
 }
 
 function regionNote(region) {
   const r = REGION_RULES[region];
-  return r ? `<details class="note"><summary>${ICONS.shield} Picking rules in ${r.name}</summary><p>${r.text}</p></details>` : '';
+  return r ? `<details class="note"><summary>${ICONS.shield} ${esc(t('spot.rules', { region: t('regionIn.' + region) }))}</summary><p>${r.text}</p></details>` : '';
 }
 
 async function liveSoil(lat, lon) {
@@ -704,14 +731,14 @@ async function liveSoil(lat, lon) {
     const v = {};
     for (const l of d.properties.layers) v[l.name] = l.depths[0].values.mean / l.unit_measure.d_factor;
     if (el && v.phh2o != null)
-      el.outerHTML = `pH ${v.phh2o.toFixed(1)} · clay ${Math.round(v.clay)}% · sand ${Math.round(v.sand)}% <small class="muted">(live SoilGrids)</small>`;
+      el.outerHTML = `${esc(t('spot.soilValues', { ph: num(v.phh2o), clay: Math.round(v.clay), sand: Math.round(v.sand) }))} <small class="muted">${esc(t('spot.soilLive'))}</small>`;
   } catch {
-    if (el) el.textContent = 'unavailable';
+    if (el) el.textContent = t('spot.unavailable');
   }
 }
 
 async function nearbyRecords(lat, lon, out) {
-  out.innerHTML = '<p class="muted">Asking GBIF for records within 3 km…</p>';
+  out.innerHTML = `<p class="muted">${esc(t('records.asking'))}</p>`;
   try {
     const rows = await Promise.all(
       SPECIES.map(async (sp) => {
@@ -726,10 +753,10 @@ async function nearbyRecords(lat, lon, out) {
     );
     rows.sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
     out.innerHTML = `<table class="factors">${rows
-      .map(([sp, n]) => `<tr><td>${esc(sp.names.en)}</td><td>${n == null ? '–' : n}</td></tr>`)
-      .join('')}</table><p class="muted small">Public observations (mostly waarnemingen.be / observations.be) within 3 km, all years.</p>`;
+      .map(([sp, n]) => `<tr><td>${esc(spName(sp))}</td><td>${n == null ? '–' : n}</td></tr>`)
+      .join('')}</table><p class="muted small">${esc(t('records.note'))}</p>`;
   } catch {
-    out.innerHTML = '<p class="muted">GBIF is unreachable right now.</p>';
+    out.innerHTML = `<p class="muted">${esc(t('records.unreachable'))}</p>`;
   }
 }
 
@@ -787,27 +814,35 @@ async function showTopSpots() {
     if (picked.length >= 10) break;
   }
   if (!picked.length) {
-    sheet.open(`<h2>Top spots in view</h2><p>No promising cells in the current view${
-      state.mode === 'now' ? ' for the selected day. Try the "Habitat" mode or another species.' : '.'
+    sheet.open(`<h2>${esc(t('spots.title'))}</h2><p>${esc(t('spots.none'))}${
+      state.mode === 'now' ? esc(t('spots.noneDay')) : '.'
     }</p>`);
     return;
   }
-  const what = state.species === 'all' ? 'all species' : SP[state.species].names.en;
+  const what = state.species === 'all' ? t('spots.allSpecies') : spName(SP[state.species]);
   await Promise.all(picked.map((q) => snapToFine(q, state.argmax ? SPECIES[state.argmax[q.i]] : SP[state.species])));
   const body = sheet.open(
-    `<h2>Top spots in view · ${esc(what)}</h2>
-     <p class="muted">${state.mode === 'now' ? esc($('#dayLabel').textContent) + ' · ' : ''}best ~500 m areas in the visible map, each pinned to its most suitable 12 m spot. Zoom in to search more locally.</p>
+    `<h2>${esc(t('spots.title'))} · ${esc(what)}</h2>
+     <p class="muted">${state.mode === 'now' ? esc($('#dayLabel').textContent) + ' · ' : ''}${esc(t('spots.intro'))}</p>
      <ol class="spots">${picked
        .map((q, n) => {
          const c = g.cell(q.i);
          const sp = state.argmax ? SPECIES[state.argmax[q.i]] : SP[state.species];
-         const d = state.me ? `${distanceKm(state.me, q.p).toFixed(1)} km` : '';
+         const d = state.me ? `${num(distanceKm(state.me, q.p))} km` : '';
          const veg = q.cls
-           ? FINE_CLASS_NAMES[q.cls]
-           : c.tree < 0.05 ? 'open land' : c.conifer == null ? 'woodland' : c.conifer > 0.6 ? 'conifer wood' : c.conifer < 0.25 ? 'broadleaf wood' : 'mixed wood';
-         return `<li data-n="${n}"><span class="num">${n + 1}</span><span class="spot-main"><b>${label(q.s)}</b> ${
-           state.species === 'all' ? '· ' + esc(sp.names.en) : ''
-         }<small>${veg}${c.ph != null ? ' · pH ' + c.ph.toFixed(1) : ''} · ${c.elev} m</small></span>${bar(
+           ? t('cls.' + q.cls)
+           : c.tree < 0.05
+             ? t('veg.openLand')
+             : c.conifer == null
+               ? t('veg.woodland')
+               : c.conifer > 0.6
+                 ? t('veg.coniferWood')
+                 : c.conifer < 0.25
+                   ? t('veg.broadleafWood')
+                   : t('veg.mixedWood');
+         return `<li data-n="${n}"><span class="num">${n + 1}</span><span class="spot-main"><b>${labelT(label(q.s))}</b> ${
+           state.species === 'all' ? '· ' + esc(spName(sp)) : ''
+         }<small>${esc(veg)}${c.ph != null ? ' · pH ' + num(c.ph) : ''} · ${c.elev} m</small></span>${bar(
            Math.pow(q.s, 0.85),
          )}<span class="muted small">${d}</span></li>`;
        })
@@ -836,7 +871,7 @@ function findIcon(f) {
 function renderFinds() {
   findsLayer.clearLayers();
   for (const f of state.finds) {
-    L.marker([f.lat, f.lon], { icon: findIcon(f), title: SP[f.species]?.names.en || f.otherName || 'Find' })
+    L.marker([f.lat, f.lon], { icon: findIcon(f), title: (SP[f.species] && spName(SP[f.species])) || f.otherName || t('find.default') })
       .on('click', (e) => {
         L.DomEvent.stopPropagation(e);
         showFind(f);
@@ -846,7 +881,7 @@ function renderFinds() {
 }
 
 function findName(f) {
-  return SP[f.species]?.names.en || f.otherName || 'Unknown mushroom';
+  return (SP[f.species] && spName(SP[f.species])) || f.otherName || t('find.unknown');
 }
 
 function showFind(f) {
@@ -856,22 +891,22 @@ function showFind(f) {
      <p class="muted">${esc(fmtDate(f.date))} · ${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}${
        f.quantity ? ' · ' + esc(f.quantity) : ''
      }</p>
-     ${photoUrl ? `<img class="photo" src="${photoUrl}" alt="Photo of the find">` : ''}
-     ${f.comment ? `<p class="comment">${esc(f.comment).replace(/\n/g, '<br>')}</p>` : '<p class="muted">No comment.</p>'}
+     ${photoUrl ? `<img class="photo" src="${photoUrl}" alt="${esc(t('find.photoAlt'))}">` : ''}
+     ${f.comment ? `<p class="comment">${esc(f.comment).replace(/\n/g, '<br>')}</p>` : `<p class="muted">${esc(t('find.noComment'))}</p>`}
      <div class="actions">
-       <button class="btn" id="fEdit">${ICONS.edit} Edit</button>
-       <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}">${ICONS.nav} Directions</a>
-       <button class="btn danger" id="fDel">${ICONS.trash} Delete</button>
+       <button class="btn" id="fEdit">${ICONS.edit} ${esc(t('find.edit'))}</button>
+       <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}">${ICONS.nav} ${esc(t('spot.directions'))}</a>
+       <button class="btn danger" id="fDel">${ICONS.trash} ${esc(t('find.delete'))}</button>
      </div>`,
     { onClose: () => photoUrl && URL.revokeObjectURL(photoUrl) },
   );
   $('#fEdit', body).addEventListener('click', () => openFindForm(f));
   $('#fDel', body).addEventListener('click', async () => {
-    if (!confirm('Delete this find?')) return;
+    if (!confirm(t('find.confirmDelete'))) return;
     await deleteFind(f.id);
     await refreshFinds();
     sheet.close();
-    toast('Find deleted');
+    toast(t('find.deleted'));
   });
 }
 
@@ -896,30 +931,30 @@ function openFindForm(f) {
   const today = new Date().toISOString().slice(0, 10);
   const sel = f.species || (state.species !== 'all' ? state.species : SPECIES[0].id);
   const body = sheet.open(
-    `<h2>${isEdit ? 'Edit find' : 'New find'}</h2>
+    `<h2>${esc(isEdit ? t('find.editTitle') : t('find.newTitle'))}</h2>
      <form id="findForm" class="form">
-       <label>Species
+       <label>${esc(t('find.species'))}
          <select name="species">
-           ${SPECIES.map((s) => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${esc(s.names.en)} — ${esc(s.latin)}</option>`).join('')}
-           <option value="other" ${sel === 'other' ? 'selected' : ''}>Other species…</option>
+           ${SPECIES.map((s) => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${esc(spName(s))} — ${esc(s.latin)}</option>`).join('')}
+           <option value="other" ${sel === 'other' ? 'selected' : ''}>${esc(t('find.other'))}</option>
          </select>
        </label>
-       <label class="other" ${sel === 'other' ? '' : 'hidden'}>Name
-         <input name="otherName" maxlength="120" value="${esc(f.otherName || '')}" placeholder="e.g. Amethyst deceiver">
+       <label class="other" ${sel === 'other' ? '' : 'hidden'}>${esc(t('find.name'))}
+         <input name="otherName" maxlength="120" value="${esc(f.otherName || '')}" placeholder="${esc(t('find.namePh'))}">
        </label>
        <div class="row">
-         <label>Date <input type="date" name="date" value="${esc(f.date || today)}" max="${today}"></label>
-         <label>Quantity <input name="quantity" maxlength="40" value="${esc(f.quantity || '')}" placeholder="e.g. 12, ~500 g"></label>
+         <label>${esc(t('find.date'))} <input type="date" name="date" value="${esc(f.date || today)}" max="${today}"></label>
+         <label>${esc(t('find.qty'))} <input name="quantity" maxlength="40" value="${esc(f.quantity || '')}" placeholder="${esc(t('find.qtyPh'))}"></label>
        </div>
-       <label>Comment
-         <textarea name="comment" rows="4" maxlength="4000" placeholder="Habitat, host tree, condition, access…">${esc(f.comment || '')}</textarea>
+       <label>${esc(t('find.comment'))}
+         <textarea name="comment" rows="4" maxlength="4000" placeholder="${esc(t('find.commentPh'))}">${esc(f.comment || '')}</textarea>
        </label>
-       <label>Photo <input type="file" name="photo" accept="image/*" capture="environment"></label>
-       ${f.photo ? '<label class="inline"><input type="checkbox" name="removePhoto"> Remove existing photo</label>' : ''}
-       <p class="muted small">${f.lat.toFixed(5)}, ${f.lon.toFixed(5)} · stored only on this device.</p>
+       <label>${esc(t('find.photo'))} <input type="file" name="photo" accept="image/*" capture="environment"></label>
+       ${f.photo ? `<label class="inline"><input type="checkbox" name="removePhoto"> ${esc(t('find.removePhoto'))}</label>` : ''}
+       <p class="muted small">${f.lat.toFixed(5)}, ${f.lon.toFixed(5)} · ${esc(t('find.stored'))}</p>
        <div class="actions">
-         <button class="btn primary" type="submit">Save</button>
-         <button class="btn" type="button" id="fCancel">Cancel</button>
+         <button class="btn primary" type="submit">${esc(t('find.save'))}</button>
+         <button class="btn" type="button" id="fCancel">${esc(t('find.cancel'))}</button>
        </div>
      </form>`,
     { tall: true },
@@ -949,14 +984,14 @@ function openFindForm(f) {
       photo,
     });
     await refreshFinds();
-    toast(isEdit ? 'Find updated' : 'Find saved');
+    toast(isEdit ? t('find.updated') : t('find.saved'));
     showFind(rec);
   });
 }
 
 function showFindsList() {
   const body = sheet.open(
-    `<h2>My finds (${state.finds.length})</h2>
+    `<h2>${esc(t('finds.title', { n: state.finds.length }))}</h2>
      ${
        state.finds.length
          ? `<ul class="finds">${state.finds
@@ -965,14 +1000,14 @@ function showFindsList() {
                <span><b>${esc(findName(f))}</b><small>${esc(fmtDate(f.date))}${f.comment ? ' · ' + esc(f.comment.slice(0, 60)) : ''}</small></span></li>`,
              )
              .join('')}</ul>`
-         : '<p class="muted">No finds yet. Use the + button to record one — at your GPS position or anywhere on the map.</p>'
+         : `<p class="muted">${esc(t('finds.none'))}</p>`
      }
      <div class="actions">
-       <button class="btn" id="exp">${ICONS.download} Export</button>
-       <button class="btn" id="expP">${ICONS.download} Export with photos</button>
-       <label class="btn">${ICONS.upload} Import<input type="file" id="imp" accept=".geojson,.json,application/geo+json,application/json" hidden></label>
+       <button class="btn" id="exp">${ICONS.download} ${esc(t('finds.export'))}</button>
+       <button class="btn" id="expP">${ICONS.download} ${esc(t('finds.exportPhotos'))}</button>
+       <label class="btn">${ICONS.upload} ${esc(t('finds.import'))}<input type="file" id="imp" accept=".geojson,.json,application/geo+json,application/json" hidden></label>
      </div>
-     <p class="muted small">Finds are saved on this device only. Export regularly (GeoJSON, opens in QGIS, Google My Maps, etc.) to back up or move them to another phone.</p>`,
+     <p class="muted small">${esc(t('finds.backup'))}</p>`,
     { tall: true },
   );
   body.querySelectorAll('.finds li').forEach((li) =>
@@ -987,7 +1022,7 @@ function showFindsList() {
     try {
       await saveTextFile(`wechmap-finds-${new Date().toISOString().slice(0, 10)}.geojson`, JSON.stringify(gj, null, 1));
     } catch (err) {
-      if (!/cancel/i.test(String(err?.message))) toast('Export failed: ' + (err?.message || err));
+      if (!/cancel/i.test(String(err?.message))) toast(t('finds.exportFail', { err: err?.message || err }));
     }
   };
   $('#exp', body).addEventListener('click', () => doExport(false));
@@ -998,10 +1033,10 @@ function showFindsList() {
     try {
       const n = await importGeoJSON(JSON.parse(await file.text()), SPECIES);
       await refreshFinds();
-      toast(`Imported ${n} finds`);
+      toast(t('finds.imported', { n }));
       showFindsList();
     } catch (err) {
-      toast('Import failed: ' + err.message);
+      toast(t('finds.importFail', { err: err.message }));
     }
   });
 }
@@ -1010,23 +1045,27 @@ function showFindsList() {
 function showMenu() {
   const ov = state.overlays;
   const body = sheet.open(
-    `<h2>Menu</h2>
+    `<h2>${esc(t('menu.title'))}</h2>
      <div class="menu">
-       <button class="btn block" id="mFinds">${ICONS.list} My finds (${state.finds.length})</button>
-       <button class="btn block" id="mGuide">${ICONS.book} Species guide & calendar</button>
-       <button class="btn block" id="mSafety">${ICONS.shield} Safety & picking rules</button>
-       <button class="btn block" id="mAbout">${ICONS.info} How it works & data sources</button>
-       <button class="btn block" id="mWx">${ICONS.refresh} Refresh weather</button>
+       <button class="btn block" id="mFinds">${ICONS.list} ${esc(t('menu.finds', { n: state.finds.length }))}</button>
+       <button class="btn block" id="mGuide">${ICONS.book} ${esc(t('menu.guide'))}</button>
+       <button class="btn block" id="mSafety">${ICONS.shield} ${esc(t('menu.safety'))}</button>
+       <button class="btn block" id="mAbout">${ICONS.info} ${esc(t('menu.about'))}</button>
+       <button class="btn block" id="mWx">${ICONS.refresh} ${esc(t('menu.wx'))}</button>
      </div>
-     <h3>${ICONS.layers} Map</h3>
-     <div class="seg wide" id="baseSeg">${Object.keys(BASES)
-       .map((k) => `<button data-base="${k}" class="${k === state.base ? 'active' : ''}">${k}</button>`)
+     <h3>${esc(t('menu.language'))}</h3>
+     <div class="seg wide" id="langSeg">${Object.entries(LANGS)
+       .map(([k, name]) => `<button data-lang="${k}" class="${k === LANG ? 'active' : ''}">${name}</button>`)
        .join('')}</div>
-     <label class="toggle"><input type="checkbox" data-ov="finds" ${ov.finds ? 'checked' : ''}> My finds</label>
-     <label class="toggle"><input type="checkbox" data-ov="gbif" ${ov.gbif ? 'checked' : ''}> Public observations of the selected species (GBIF)</label>
-     <label class="toggle"><input type="checkbox" data-ov="soil" ${ov.soil ? 'checked' : ''}> Soil pH (SoilGrids)</label>
-     <label class="toggle"><input type="checkbox" data-ov="landcover" ${ov.landcover ? 'checked' : ''}> Land cover (ESA WorldCover)</label>
-     <label class="toggle"><input type="range" id="opacity" min="0.2" max="1" step="0.05" value="${scoreLayer?.options.opacity ?? 0.8}"> Heat-map opacity</label>`,
+     <h3>${ICONS.layers} ${esc(t('menu.map'))}</h3>
+     <div class="seg wide" id="baseSeg">${Object.keys(BASES)
+       .map((k) => `<button data-base="${k}" class="${k === state.base ? 'active' : ''}">${esc(t('base.' + k))}</button>`)
+       .join('')}</div>
+     <label class="toggle"><input type="checkbox" data-ov="finds" ${ov.finds ? 'checked' : ''}> ${esc(t('menu.ovFinds'))}</label>
+     <label class="toggle"><input type="checkbox" data-ov="gbif" ${ov.gbif ? 'checked' : ''}> ${esc(t('menu.ovGbif'))}</label>
+     <label class="toggle"><input type="checkbox" data-ov="soil" ${ov.soil ? 'checked' : ''}> ${esc(t('menu.ovSoil'))}</label>
+     <label class="toggle"><input type="checkbox" data-ov="landcover" ${ov.landcover ? 'checked' : ''}> ${esc(t('menu.ovLand'))}</label>
+     <label class="toggle"><input type="range" id="opacity" min="0.2" max="1" step="0.05" value="${scoreLayer?.options.opacity ?? 0.8}"> ${esc(t('menu.opacity'))}</label>`,
     { tall: true },
   );
   $('#mFinds', body).addEventListener('click', showFindsList);
@@ -1034,10 +1073,15 @@ function showMenu() {
   $('#mSafety', body).addEventListener('click', showSafety);
   $('#mAbout', body).addEventListener('click', showAbout);
   $('#mWx', body).addEventListener('click', async () => {
-    toast('Refreshing weather…');
+    toast(t('menu.refreshing'));
     await loadWeather(true);
-    toast(state.wx && !state.wx.stale ? 'Weather updated' : 'Weather unavailable');
+    toast(state.wx && !state.wx.stale ? t('menu.wxUpdated') : t('menu.wxUnavailable'));
   });
+  body.querySelectorAll('[data-lang]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (b.dataset.lang !== LANG) setLang(b.dataset.lang);
+    }),
+  );
   body.querySelectorAll('[data-base]').forEach((b) =>
     b.addEventListener('click', () => {
       map.removeLayer(BASES[state.base]);
@@ -1051,7 +1095,7 @@ function showMenu() {
     cb.addEventListener('change', () => {
       state.overlays[cb.dataset.ov] = cb.checked;
       if (cb.dataset.ov === 'gbif' && cb.checked && state.species === 'all')
-        toast('Pick a species to see its public observations');
+        toast(t('menu.pickSpecies'));
       applyOverlays();
       savePrefs();
     }),
@@ -1073,15 +1117,15 @@ function seasonBars(sp) {
 function showSpeciesGuide() {
   const rows = SPECIES.map((sp) => ({ sp, t: nationalTiming(sp) })).sort((a, b) => b.t - a.t);
   const body = sheet.open(
-    `<h2>Species guide</h2>
-     <p class="muted">Sorted by how favourable conditions are across Belgium ${state.wx ? 'today (season + weather)' : 'this month'}.</p>
+    `<h2>${esc(t('guide.title'))}</h2>
+     <p class="muted">${esc(t('guide.sorted', { when: state.wx ? t('guide.today') : t('guide.month') }))}</p>
      <ul class="guide">${rows
        .map(
          ({ sp, t }) => `<li data-sp="${sp.id}">
           <span class="dot" style="background:${sp.color}"></span>
-          <span class="g-name"><b>${esc(sp.names.en)}</b><small><i>${esc(sp.latin)}</i> · ${esc(sp.names.fr)} · ${esc(sp.names.nl)}</small></span>
+          <span class="g-name"><b>${esc(spName(sp))}</b><small><i>${esc(sp.latin)}</i> · ${esc(LANG === 'fr' ? sp.names.en : sp.names.fr)} · ${esc(sp.names.nl)}</small></span>
           ${seasonBars(sp)}
-          <span class="g-now ${t >= 0.45 ? 'hot' : t >= 0.2 ? 'warm' : ''}">${t >= 0.45 ? 'Now!' : t >= 0.2 ? 'Possible' : 'Off'}</span>
+          <span class="g-now ${t >= 0.45 ? 'hot' : t >= 0.2 ? 'warm' : ''}">${esc(t >= 0.45 ? tr('guide.now') : t >= 0.2 ? tr('guide.possible') : tr('guide.off'))}</span>
         </li>`,
        )
        .join('')}</ul>`,
@@ -1092,29 +1136,32 @@ function showSpeciesGuide() {
 
 function showSpecies(sp) {
   const gb = state.grid?.meta?.gbif?.[sp.id];
-  const risk = { deadly: 'Deadly', toxic: 'Toxic', caution: 'Caution', inedible: 'Inedible', edible: 'Edible' };
   const body = sheet.open(
-    `<h2><span class="dot" style="background:${sp.color}"></span> ${esc(sp.names.en)}</h2>
-     <p class="muted"><i>${esc(sp.latin)}</i> · FR: ${esc(sp.names.fr)} · NL: ${esc(sp.names.nl)}</p>
+    `<h2><span class="dot" style="background:${sp.color}"></span> ${esc(spName(sp))}</h2>
+     <p class="muted"><i>${esc(sp.latin)}</i> · ${esc(t('sp.otherNames', sp.names))}</p>
      ${seasonBars(sp)}
-     <h3>Habitat</h3><p>${esc(sp.habitat)}</p>
-     <h3>Tips</h3><p>${esc(sp.tips)}</p>
-     <h3>Ideal conditions used by the model</h3>
+     <h3>${esc(t('sp.habitat'))}</h3><p>${esc(spText(sp, 'habitat'))}</p>
+     <h3>${esc(t('sp.tips'))}</h3><p>${esc(spText(sp, 'tips'))}</p>
+     <h3>${esc(t('sp.ideal'))}</h3>
      <ul class="params">
-       ${sp.ph ? `<li>Soil pH ${sp.ph[1]}–${sp.ph[2]} (tolerated ${sp.ph[0]}–${sp.ph[3]})</li>` : '<li>Grows on wood — soil pH not used</li>'}
-       <li>Soil temperature ${sp.soilTemp[1]}–${sp.soilTemp[2]} °C over the past week</li>
-       <li>≈${sp.rain.optimum} mm of rain ${sp.rain.from}–${sp.rain.to} days before</li>
-       <li>Frost tolerance: ${sp.frostTolerance >= 0.7 ? 'high' : sp.frostTolerance >= 0.35 ? 'moderate' : 'low'}</li>
+       <li>${esc(sp.ph ? t('sp.phLine', { a: num(sp.ph[1]), b: num(sp.ph[2]), c: num(sp.ph[0]), d: num(sp.ph[3]) }) : t('sp.wood'))}</li>
+       <li>${esc(t('sp.tempLine', { a: num(sp.soilTemp[1]), b: num(sp.soilTemp[2]) }))}</li>
+       <li>${esc(t('sp.rainLine', { mm: sp.rain.optimum, from: sp.rain.from, to: sp.rain.to }))}</li>
+       <li>${esc(t('sp.frostLine', { v: t(sp.frostTolerance >= 0.7 ? 'sp.high' : sp.frostTolerance >= 0.35 ? 'sp.moderate' : 'sp.low') }))}</li>
      </ul>
-     <h3>${ICONS.shield} Dangerous look-alikes</h3>
-     <ul class="lookalikes">${sp.lookalikes
-       .map((l) => `<li><span class="risk ${l.risk}">${risk[l.risk] || l.risk}</span> <b>${esc(l.name)}</b><br>${esc(l.note)}</li>`)
+     <h3>${ICONS.shield} ${esc(t('sp.lookalikes'))}</h3>
+     <ul class="lookalikes">${spText(sp, 'lookalikes')
+       .map((l) => `<li><span class="risk ${l.risk}">${esc(t('risk.' + l.risk))}</span> <b>${esc(l.name)}</b><br>${esc(l.note)}</li>`)
        .join('')}</ul>
-     ${gb ? `<p class="muted small">${gb.records.toLocaleString('en-GB')} georeferenced Belgian records on GBIF used in the model.</p>` : ''}
+     ${gb ? `<p class="muted small">${esc(t('sp.records', { n: gb.records.toLocaleString(LOCALE) }))}</p>` : ''}
      <div class="actions">
-       <button class="btn primary" id="showOnMap">Show on map</button>
+       <button class="btn primary" id="showOnMap">${esc(t('sp.showOnMap'))}</button>
        <a class="btn" target="_blank" rel="noopener" href="https://www.gbif.org/species/search?q=${encodeURIComponent(sp.latin)}">GBIF</a>
-       <a class="btn" target="_blank" rel="noopener" href="https://waarnemingen.be/search/?q=${encodeURIComponent(sp.latin)}">Waarnemingen.be</a>
+       ${
+         LANG === 'fr'
+           ? `<a class="btn" target="_blank" rel="noopener" href="https://observations.be/search/?q=${encodeURIComponent(sp.latin)}">Observations.be</a>`
+           : `<a class="btn" target="_blank" rel="noopener" href="https://waarnemingen.be/search/?q=${encodeURIComponent(sp.latin)}">Waarnemingen.be</a>`
+       }
      </div>`,
     { tall: true },
   );
@@ -1126,7 +1173,7 @@ function showSpecies(sp) {
 
 function showSafety() {
   sheet.open(
-    `<h2>${ICONS.shield} Safety & picking rules</h2>
+    `<h2>${ICONS.shield} ${esc(t('safety.title'))}</h2>
      ${SAFETY}
      ${Object.values(REGION_RULES)
        .map((r) => `<h3>${r.name}</h3><p>${r.text}</p>`)
@@ -1141,25 +1188,16 @@ function showAbout() {
     .map((s) => `<li>${esc(s)}</li>`)
     .join('');
   sheet.open(
-    `<h2>How it works</h2>
-     <p>For every ~500 m cell of Belgium and each species the app computes:</p>
-     <ol>
-       <li><b>Habitat</b> — host trees (broadleaf / conifer share from satellite), grassland and forest edges,
-       topsoil pH and texture, terrain (valleys / slopes). This is blended with the density of public
-       observations of the species${state.grid?.hasGbif ? '' : ' (not available in this build)'} and boosted around your own finds.</li>
-       <li><b>Timing</b> — the fruiting season plus live weather from Open-Meteo: rain in the species'
-       lag window (typically 1–3 weeks before), current soil moisture, mean soil temperature of the last
-       7 days and recent frost. Use the day slider to look up to a week ahead with the forecast.</li>
-     </ol>
-     <p><b>Now</b> = habitat × timing. <b>Habitat</b> mode shows where a species can grow at any time of year.</p>
-     <p>The colour scale is relative: it is a guide to where to start looking, not a guarantee. Weather
-     is interpolated from a ~30 km lattice, so local microclimate (north slopes, wet hollows) matters.</p>
-     <h3>Data sources</h3>
+    `<h2>${esc(t('about.title'))}</h2>
+     ${t('about.body', { noGbif: state.grid?.hasGbif ? '' : t('about.noGbif') })}
+     <h3>${esc(t('about.sources'))}</h3>
      <ul class="small">${src}
-       <li>Weather & soil moisture/temperature: Open-Meteo.com (CC BY 4.0), live</li>
-       <li>Base maps: © OpenStreetMap contributors, OpenTopoMap, Esri</li>
+       <li>${esc(t('about.wx'))}</li>
+       <li>${esc(t('about.maps'))}</li>
      </ul>
-     <p class="muted small">Habitat grid built ${esc(m.built || '?')}${m.enriched ? ', observations & soil updated ' + esc(m.enriched.slice(0, 10)) : ''}.</p>`,
+     <p class="muted small">${esc(t('about.built', { date: m.built || '?' }))}${
+       m.enriched ? esc(t('about.enriched', { date: m.enriched.slice(0, 10) })) : ''
+     }.</p>`,
     { tall: true },
   );
 }

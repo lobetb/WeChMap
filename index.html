@@ -20,22 +20,22 @@
       <div class="brand">
         <img src="./icons/icon.svg" alt="" width="26" height="26" />
         <span>WeChMap</span>
-        <button id="btnInfo" class="icon-btn" aria-label="About the selected species"></button>
+        <button id="btnInfo" class="icon-btn" aria-label="About the selected species" data-i18n-aria="aria.info"></button>
       </div>
-      <nav id="chips" class="chips" aria-label="Species"></nav>
+      <nav id="chips" class="chips" aria-label="Species" data-i18n-aria="aria.species"></nav>
     </header>
 
     <div id="status" class="status" hidden></div>
 
     <div id="controls">
       <div class="row">
-        <div class="seg" id="mode" role="group" aria-label="Map mode">
-          <button data-mode="now">Now</button>
-          <button data-mode="habitat">Habitat</button>
+        <div class="seg" id="mode" role="group" aria-label="Map mode" data-i18n-aria="aria.mode">
+          <button data-mode="now" data-i18n="mode.now">Now</button>
+          <button data-mode="habitat" data-i18n="mode.habitat">Habitat</button>
         </div>
         <div id="dayWrap" class="day">
-          <input type="range" id="day" min="0" max="7" value="0" aria-label="Day" />
-          <span id="dayLabel">Today</span>
+          <input type="range" id="day" min="0" max="7" value="0" aria-label="Day" data-i18n-aria="aria.day" />
+          <span id="dayLabel" data-i18n="day.today">Today</span>
         </div>
       </div>
       <div id="legend"></div>
@@ -43,25 +43,25 @@
     </div>
 
     <div class="fabs">
-      <button id="btnLocate" class="fab" aria-label="My location" title="My location"></button>
-      <button id="btnSpots" class="fab" aria-label="Top spots in view" title="Top spots in view"></button>
-      <button id="btnAdd" class="fab primary" aria-label="Add a find" title="Add a find"></button>
-      <button id="btnMenu" class="fab" aria-label="Menu" title="Menu"></button>
+      <button id="btnLocate" class="fab" aria-label="My location" title="My location" data-i18n-aria="aria.locate"></button>
+      <button id="btnSpots" class="fab" aria-label="Top spots in view" title="Top spots in view" data-i18n-aria="aria.spots"></button>
+      <button id="btnAdd" class="fab primary" aria-label="Add a find" title="Add a find" data-i18n-aria="aria.add"></button>
+      <button id="btnMenu" class="fab" aria-label="Menu" title="Menu" data-i18n-aria="aria.menu"></button>
     </div>
 
     <div id="crosshair" aria-hidden="true"></div>
     <div id="placeBar">
-      <p>Move the map to put the cross on your find, or use GPS.</p>
+      <p data-i18n="place.text">Move the map to put the cross on your find, or use GPS.</p>
       <div class="actions">
-        <button id="placeHere" class="btn primary">Place here</button>
-        <button id="placeGps" class="btn">Use my GPS</button>
-        <button id="placeCancel" class="btn">Cancel</button>
+        <button id="placeHere" class="btn primary" data-i18n="place.here">Place here</button>
+        <button id="placeGps" class="btn" data-i18n="place.gps">Use my GPS</button>
+        <button id="placeCancel" class="btn" data-i18n="place.cancel">Cancel</button>
       </div>
     </div>
 
     <section id="sheet" class="sheet" aria-hidden="true">
       <div class="sheet-handle"><span></span></div>
-      <button class="sheet-close icon-btn" aria-label="Close"></button>
+      <button class="sheet-close icon-btn" aria-label="Close" data-i18n-aria="aria.close"></button>
       <div class="sheet-body"></div>
     </section>
 

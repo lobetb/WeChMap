@@ -3,203 +3,810 @@
     "id": "boletus_edulis",
     "latin": "Boletus edulis",
     "gbif_name": "Boletus edulis",
-    "names": { "en": "Cep / Penny bun", "fr": "Cèpe de Bordeaux", "nl": "Eekhoorntjesbrood" },
+    "names": {
+      "en": "Cep / Penny bun",
+      "fr": "Cèpe de Bordeaux",
+      "nl": "Eekhoorntjesbrood"
+    },
     "color": "#8d5524",
-    "months": [0, 0, 0, 0, 0.05, 0.25, 0.5, 0.85, 1, 1, 0.45, 0.05],
-    "hosts": { "broadleaf": 1, "conifer": 0.9, "grass": 0, "edge": 0.35, "built": 0, "wet": 0 },
-    "ph": [3.5, 4.2, 5.8, 7.2],
-    "clay": [0, 0, 30, 50],
+    "months": [
+      0,
+      0,
+      0,
+      0,
+      0.05,
+      0.25,
+      0.5,
+      0.85,
+      1,
+      1,
+      0.45,
+      0.05
+    ],
+    "hosts": {
+      "broadleaf": 1,
+      "conifer": 0.9,
+      "grass": 0,
+      "edge": 0.35,
+      "built": 0,
+      "wet": 0
+    },
+    "ph": [
+      3.5,
+      4.2,
+      5.8,
+      7.2
+    ],
+    "clay": [
+      0,
+      0,
+      30,
+      50
+    ],
     "tpi": 0,
-    "soilTemp": [9, 12.5, 18, 22],
-    "rain": { "from": 6, "to": 21, "optimum": 45 },
+    "soilTemp": [
+      9,
+      12.5,
+      18,
+      22
+    ],
+    "rain": {
+      "from": 6,
+      "to": 21,
+      "optimum": 45
+    },
     "frostTolerance": 0.2,
     "habitat": "Mycorrhizal with oak, beech, spruce and pine. Likes acidic, well-drained soils in mature woods, often along paths, ditch banks and wood edges. Ardennes spruce/beech forests and the Campine are classic areas.",
     "tips": "Flushes come 1–3 weeks after a soaking rain (30 mm+) when soil is still warm (12–18 °C). Check the same trees year after year.",
     "lookalikes": [
-      { "name": "Tylopilus felleus (Bitter bolete)", "risk": "inedible", "note": "Pinkish pores and a dark net on the stem; extremely bitter — one specimen ruins a dish." },
-      { "name": "Rubroboletus satanas (Devil's bolete)", "risk": "toxic", "note": "Red pores, pale cap, red-netted stem, on calcareous soils. Rare in Belgium." }
-    ]
+      {
+        "name": "Tylopilus felleus (Bitter bolete)",
+        "risk": "inedible",
+        "note": "Pinkish pores and a dark net on the stem; extremely bitter — one specimen ruins a dish."
+      },
+      {
+        "name": "Rubroboletus satanas (Devil's bolete)",
+        "risk": "toxic",
+        "note": "Red pores, pale cap, red-netted stem, on calcareous soils. Rare in Belgium."
+      }
+    ],
+    "i18n": {
+      "fr": {
+        "habitat": "Mycorhizien du chêne, du hêtre, de l’épicéa et du pin. Aime les sols acides et bien drainés des forêts mûres, souvent le long des chemins, des talus de fossés et des lisières. Les forêts d’épicéas et de hêtres d’Ardenne et la Campine sont des secteurs classiques.",
+        "tips": "Les poussées arrivent 1 à 3 semaines après une bonne pluie (30 mm et plus) tant que le sol est encore chaud (12–18 °C). Revisitez les mêmes arbres d’année en année.",
+        "lookalikes": [
+          {
+            "name": "Bolet amer (Tylopilus felleus)",
+            "note": "Pores rosâtres et réseau foncé sur le pied ; extrêmement amer — un seul exemplaire gâche tout le plat.",
+            "risk": "inedible"
+          },
+          {
+            "name": "Bolet de Satan (Rubroboletus satanas)",
+            "note": "Pores rouges, chapeau pâle, pied réticulé de rouge, sur sols calcaires. Rare en Belgique.",
+            "risk": "toxic"
+          }
+        ]
+      }
+    }
   },
   {
     "id": "cantharellus_cibarius",
     "latin": "Cantharellus cibarius",
     "gbif_name": "Cantharellus cibarius",
-    "names": { "en": "Chanterelle", "fr": "Girolle", "nl": "Hanenkam" },
+    "names": {
+      "en": "Chanterelle",
+      "fr": "Girolle",
+      "nl": "Hanenkam"
+    },
     "color": "#f2a900",
-    "months": [0, 0, 0, 0, 0.05, 0.45, 0.85, 1, 1, 0.6, 0.2, 0],
-    "hosts": { "broadleaf": 1, "conifer": 0.8, "grass": 0, "edge": 0.2, "built": 0, "wet": 0 },
-    "ph": [3.3, 3.9, 5.5, 6.6],
-    "clay": [0, 0, 22, 40],
+    "months": [
+      0,
+      0,
+      0,
+      0,
+      0.05,
+      0.45,
+      0.85,
+      1,
+      1,
+      0.6,
+      0.2,
+      0
+    ],
+    "hosts": {
+      "broadleaf": 1,
+      "conifer": 0.8,
+      "grass": 0,
+      "edge": 0.2,
+      "built": 0,
+      "wet": 0
+    },
+    "ph": [
+      3.3,
+      3.9,
+      5.5,
+      6.6
+    ],
+    "clay": [
+      0,
+      0,
+      22,
+      40
+    ],
     "tpi": 0,
-    "soilTemp": [10, 13.5, 20, 24],
-    "rain": { "from": 4, "to": 18, "optimum": 35 },
+    "soilTemp": [
+      10,
+      13.5,
+      20,
+      24
+    ],
+    "rain": {
+      "from": 4,
+      "to": 18,
+      "optimum": 35
+    },
     "frostTolerance": 0.2,
     "habitat": "Acidic, nutrient-poor, well-drained soils under beech, oak, birch, spruce and pine, often in moss along sunken paths. Has strongly declined in Flanders (nitrogen deposition); Ardennes and Gaume woods are the best bets.",
     "tips": "Fruits for weeks once started; return to the same patch after each rain. Leave small ones to grow.",
     "lookalikes": [
-      { "name": "Hygrophoropsis aurantiaca (False chanterelle)", "risk": "inedible", "note": "Orange, thin true gills that fork, soft cap, grows on conifer litter and wood." },
-      { "name": "Omphalotus olearius (Jack-o'-lantern)", "risk": "toxic", "note": "Grows in clusters on wood (oak stumps), true sharp gills. Rare, mostly in the south." }
-    ]
+      {
+        "name": "Hygrophoropsis aurantiaca (False chanterelle)",
+        "risk": "inedible",
+        "note": "Orange, thin true gills that fork, soft cap, grows on conifer litter and wood."
+      },
+      {
+        "name": "Omphalotus olearius (Jack-o'-lantern)",
+        "risk": "toxic",
+        "note": "Grows in clusters on wood (oak stumps), true sharp gills. Rare, mostly in the south."
+      }
+    ],
+    "i18n": {
+      "fr": {
+        "habitat": "Sols acides, pauvres et bien drainés sous hêtres, chênes, bouleaux, épicéas et pins, souvent dans la mousse le long des chemins creux. A fortement régressé en Flandre (dépôts d’azote) ; les bois d’Ardenne et de Gaume sont les meilleurs endroits.",
+        "tips": "Pousse pendant des semaines une fois lancée ; retournez au même coin après chaque pluie. Laissez grandir les petites.",
+        "lookalikes": [
+          {
+            "name": "Fausse girolle (Hygrophoropsis aurantiaca)",
+            "note": "Orange, vraies lames fines et fourchues, chapeau mou, pousse sur la litière de résineux et le bois.",
+            "risk": "inedible"
+          },
+          {
+            "name": "Pleurote de l’olivier (Omphalotus olearius)",
+            "note": "Pousse en touffes sur le bois (souches de chêne), vraies lames tranchantes. Rare, surtout dans le sud.",
+            "risk": "toxic"
+          }
+        ]
+      }
+    }
   },
   {
     "id": "imleria_badia",
     "latin": "Imleria badia",
     "gbif_name": "Imleria badia",
-    "names": { "en": "Bay bolete", "fr": "Bolet bai", "nl": "Kastanjeboleet" },
+    "names": {
+      "en": "Bay bolete",
+      "fr": "Bolet bai",
+      "nl": "Kastanjeboleet"
+    },
     "color": "#6b3e26",
-    "months": [0, 0, 0, 0, 0, 0.05, 0.2, 0.5, 0.9, 1, 0.7, 0.15],
-    "hosts": { "broadleaf": 0.6, "conifer": 1, "grass": 0, "edge": 0.15, "built": 0, "wet": 0 },
-    "ph": [2.9, 3.5, 5.0, 6.2],
-    "clay": [0, 0, 20, 40],
+    "months": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.05,
+      0.2,
+      0.5,
+      0.9,
+      1,
+      0.7,
+      0.15
+    ],
+    "hosts": {
+      "broadleaf": 0.6,
+      "conifer": 1,
+      "grass": 0,
+      "edge": 0.15,
+      "built": 0,
+      "wet": 0
+    },
+    "ph": [
+      2.9,
+      3.5,
+      5.0,
+      6.2
+    ],
+    "clay": [
+      0,
+      0,
+      20,
+      40
+    ],
     "tpi": 0,
-    "soilTemp": [6, 9.5, 16, 20],
-    "rain": { "from": 6, "to": 21, "optimum": 40 },
+    "soilTemp": [
+      6,
+      9.5,
+      16,
+      20
+    ],
+    "rain": {
+      "from": 6,
+      "to": 21,
+      "optimum": 40
+    },
     "frostTolerance": 0.35,
     "habitat": "Very acidic soils under pine and spruce, also beech and oak. Abundant in the Campine (Kempen) pine woods and Ardennes spruce plantations.",
     "tips": "Later and more cold-tolerant than the cep; a good October–November mushroom. Pores bruise blue.",
     "lookalikes": [
-      { "name": "Tylopilus felleus (Bitter bolete)", "risk": "inedible", "note": "Pinkish pores, net pattern on the stem, very bitter." }
-    ]
+      {
+        "name": "Tylopilus felleus (Bitter bolete)",
+        "risk": "inedible",
+        "note": "Pinkish pores, net pattern on the stem, very bitter."
+      }
+    ],
+    "i18n": {
+      "fr": {
+        "habitat": "Sols très acides sous pins et épicéas, aussi sous hêtres et chênes. Abondant dans les pinèdes de Campine et les plantations d’épicéas d’Ardenne.",
+        "tips": "Plus tardif et plus résistant au froid que le cèpe ; un bon champignon d’octobre–novembre. Les pores bleuissent au toucher.",
+        "lookalikes": [
+          {
+            "name": "Bolet amer (Tylopilus felleus)",
+            "note": "Pores rosâtres, réseau sur le pied, très amer.",
+            "risk": "inedible"
+          }
+        ]
+      }
+    }
   },
   {
     "id": "macrolepiota_procera",
     "latin": "Macrolepiota procera",
     "gbif_name": "Macrolepiota procera",
-    "names": { "en": "Parasol", "fr": "Coulemelle (Lépiote élevée)", "nl": "Grote parasolzwam" },
+    "names": {
+      "en": "Parasol",
+      "fr": "Coulemelle (Lépiote élevée)",
+      "nl": "Grote parasolzwam"
+    },
     "color": "#b08d57",
-    "months": [0, 0, 0, 0, 0, 0.1, 0.45, 0.9, 1, 0.8, 0.25, 0],
-    "hosts": { "broadleaf": 0.45, "conifer": 0.35, "grass": 0.35, "edge": 1, "built": 0.05, "wet": 0 },
-    "ph": [4.3, 5.3, 7.6, 8.4],
-    "clay": [0, 0, 35, 55],
+    "months": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.1,
+      0.45,
+      0.9,
+      1,
+      0.8,
+      0.25,
+      0
+    ],
+    "hosts": {
+      "broadleaf": 0.45,
+      "conifer": 0.35,
+      "grass": 0.35,
+      "edge": 1,
+      "built": 0.05,
+      "wet": 0
+    },
+    "ph": [
+      4.3,
+      5.3,
+      7.6,
+      8.4
+    ],
+    "clay": [
+      0,
+      0,
+      35,
+      55
+    ],
     "tpi": 0,
-    "soilTemp": [10, 13, 19, 23],
-    "rain": { "from": 6, "to": 18, "optimum": 35 },
+    "soilTemp": [
+      10,
+      13,
+      19,
+      23
+    ],
+    "rain": {
+      "from": 6,
+      "to": 18,
+      "optimum": 35
+    },
     "frostTolerance": 0.2,
     "habitat": "Wood edges, clearings, rides, hedgerows and unfertilised grassland bordering woods, on well-drained soils.",
     "tips": "Only pick large specimens (cap > 10 cm) with a snakeskin-patterned stem and a double, movable ring. Eat only the caps.",
     "lookalikes": [
-      { "name": "Small Lepiota species (e.g. L. brunneoincarnata)", "risk": "deadly", "note": "Small parasol-like mushrooms (< 10 cm) can contain amatoxins. Never pick small parasols." },
-      { "name": "Chlorophyllum rhacodes (Shaggy parasol)", "risk": "caution", "note": "Smooth stem without snakeskin, flesh reddens when cut; causes stomach upsets in some people." }
-    ]
+      {
+        "name": "Small Lepiota species (e.g. L. brunneoincarnata)",
+        "risk": "deadly",
+        "note": "Small parasol-like mushrooms (< 10 cm) can contain amatoxins. Never pick small parasols."
+      },
+      {
+        "name": "Chlorophyllum rhacodes (Shaggy parasol)",
+        "risk": "caution",
+        "note": "Smooth stem without snakeskin, flesh reddens when cut; causes stomach upsets in some people."
+      }
+    ],
+    "i18n": {
+      "fr": {
+        "habitat": "Lisières, clairières, layons, haies et prairies non fertilisées en bordure de bois, sur sols bien drainés.",
+        "tips": "Ne cueillez que de grands exemplaires (chapeau > 10 cm) au pied tigré et à l’anneau double et coulissant. Ne consommez que les chapeaux.",
+        "lookalikes": [
+          {
+            "name": "Petites lépiotes (p. ex. Lepiota brunneoincarnata)",
+            "note": "Les petits champignons ressemblant à une coulemelle (< 10 cm) peuvent contenir des amatoxines. Ne cueillez jamais de petites « coulemelles ».",
+            "risk": "deadly"
+          },
+          {
+            "name": "Lépiote déguenillée (Chlorophyllum rhacodes)",
+            "note": "Pied lisse sans motif tigré, chair qui rougit à la coupe ; provoque des troubles digestifs chez certaines personnes.",
+            "risk": "caution"
+          }
+        ]
+      }
+    }
   },
   {
     "id": "craterellus_cornucopioides",
     "latin": "Craterellus cornucopioides",
     "gbif_name": "Craterellus cornucopioides",
-    "names": { "en": "Horn of plenty", "fr": "Trompette de la mort", "nl": "Hoorn des overvloeds" },
+    "names": {
+      "en": "Horn of plenty",
+      "fr": "Trompette de la mort",
+      "nl": "Hoorn des overvloeds"
+    },
     "color": "#2f2f3a",
-    "months": [0, 0, 0, 0, 0, 0, 0.15, 0.5, 0.9, 1, 0.7, 0.15],
-    "hosts": { "broadleaf": 1, "conifer": 0.1, "grass": 0, "edge": 0.05, "built": 0, "wet": 0.1 },
-    "ph": [4.4, 5.6, 7.9, 8.4],
-    "clay": [5, 15, 50, 70],
+    "months": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.15,
+      0.5,
+      0.9,
+      1,
+      0.7,
+      0.15
+    ],
+    "hosts": {
+      "broadleaf": 1,
+      "conifer": 0.1,
+      "grass": 0,
+      "edge": 0.05,
+      "built": 0,
+      "wet": 0.1
+    },
+    "ph": [
+      4.4,
+      5.6,
+      7.9,
+      8.4
+    ],
+    "clay": [
+      5,
+      15,
+      50,
+      70
+    ],
     "tpi": -1,
-    "soilTemp": [8, 11, 17, 21],
-    "rain": { "from": 8, "to": 25, "optimum": 55 },
+    "soilTemp": [
+      8,
+      11,
+      17,
+      21
+    ],
+    "rain": {
+      "from": 8,
+      "to": 25,
+      "optimum": 55
+    },
     "frostTolerance": 0.3,
     "habitat": "Moist, rich, often clayey or calcareous soils under beech and oak, in hollows and along streams. Condroz, Famenne and Gaume beech woods are typical.",
     "tips": "Very hard to see in leaf litter — when you find one, there are usually many. Needs a wet late summer.",
     "lookalikes": [
-      { "name": "Pseudocraterellus undulatus", "risk": "edible", "note": "Smaller and wavier; also edible. No dangerous lookalikes." }
-    ]
+      {
+        "name": "Pseudocraterellus undulatus",
+        "risk": "edible",
+        "note": "Smaller and wavier; also edible. No dangerous lookalikes."
+      }
+    ],
+    "i18n": {
+      "fr": {
+        "habitat": "Sols humides et riches, souvent argileux ou calcaires, sous hêtres et chênes, dans les creux et le long des ruisseaux. Les hêtraies du Condroz, de la Famenne et de la Gaume sont typiques.",
+        "tips": "Très difficile à repérer dans la litière — quand on en trouve une, il y en a généralement beaucoup. Demande une fin d’été humide.",
+        "lookalikes": [
+          {
+            "name": "Chanterelle sinueuse (Pseudocraterellus undulatus)",
+            "note": "Plus petite et plus ondulée ; également comestible. Pas de sosie dangereux.",
+            "risk": "edible"
+          }
+        ]
+      }
+    }
   },
   {
     "id": "hydnum_repandum",
     "latin": "Hydnum repandum",
     "gbif_name": "Hydnum repandum",
-    "names": { "en": "Hedgehog mushroom", "fr": "Pied-de-mouton", "nl": "Gele stekelzwam" },
+    "names": {
+      "en": "Hedgehog mushroom",
+      "fr": "Pied-de-mouton",
+      "nl": "Gele stekelzwam"
+    },
     "color": "#e8b27a",
-    "months": [0.05, 0, 0, 0, 0, 0, 0.1, 0.45, 0.85, 1, 0.85, 0.35],
-    "hosts": { "broadleaf": 1, "conifer": 0.7, "grass": 0, "edge": 0.1, "built": 0, "wet": 0 },
-    "ph": [3.8, 4.8, 7.8, 8.4],
-    "clay": [0, 0, 45, 65],
+    "months": [
+      0.05,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.1,
+      0.45,
+      0.85,
+      1,
+      0.85,
+      0.35
+    ],
+    "hosts": {
+      "broadleaf": 1,
+      "conifer": 0.7,
+      "grass": 0,
+      "edge": 0.1,
+      "built": 0,
+      "wet": 0
+    },
+    "ph": [
+      3.8,
+      4.8,
+      7.8,
+      8.4
+    ],
+    "clay": [
+      0,
+      0,
+      45,
+      65
+    ],
     "tpi": 0,
-    "soilTemp": [5, 8.5, 16, 20],
-    "rain": { "from": 6, "to": 21, "optimum": 40 },
+    "soilTemp": [
+      5,
+      8.5,
+      16,
+      20
+    ],
+    "rain": {
+      "from": 6,
+      "to": 21,
+      "optimum": 40
+    },
     "frostTolerance": 0.5,
     "habitat": "Mixed and broadleaf woods (beech, oak) and conifers, on both acidic and calcareous soils; often in rings or lines.",
     "tips": "Teeth/spines under the cap instead of gills make it a beginner-friendly species. Tolerates the first light frosts.",
     "lookalikes": [
-      { "name": "Hydnellum / Sarcodon species", "risk": "inedible", "note": "Tough, corky or bitter tooth fungi; not dangerous but inedible." }
-    ]
+      {
+        "name": "Hydnellum / Sarcodon species",
+        "risk": "inedible",
+        "note": "Tough, corky or bitter tooth fungi; not dangerous but inedible."
+      }
+    ],
+    "i18n": {
+      "fr": {
+        "habitat": "Bois mixtes et de feuillus (hêtre, chêne) et résineux, sur sols acides comme calcaires ; souvent en cercles ou en lignes.",
+        "tips": "Des aiguillons sous le chapeau au lieu de lames : une espèce idéale pour débuter. Supporte les premières petites gelées.",
+        "lookalikes": [
+          {
+            "name": "Hydnes coriaces (Hydnellum / Sarcodon)",
+            "note": "Champignons à aiguillons durs, liégeux ou amers ; pas dangereux mais non comestibles.",
+            "risk": "inedible"
+          }
+        ]
+      }
+    }
   },
   {
     "id": "lepista_nuda",
     "latin": "Lepista nuda",
     "gbif_name": "Lepista nuda",
-    "names": { "en": "Wood blewit", "fr": "Pied-bleu", "nl": "Paarse schijnridderzwam" },
+    "names": {
+      "en": "Wood blewit",
+      "fr": "Pied-bleu",
+      "nl": "Paarse schijnridderzwam"
+    },
     "color": "#7b5ea7",
-    "months": [0.25, 0.05, 0, 0, 0, 0, 0, 0.05, 0.3, 0.85, 1, 0.75],
-    "hosts": { "broadleaf": 0.9, "conifer": 0.8, "grass": 0.2, "edge": 0.4, "built": 0.25, "wet": 0 },
-    "ph": [4.8, 5.8, 8.0, 8.6],
-    "clay": [0, 0, 50, 70],
+    "months": [
+      0.25,
+      0.05,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.05,
+      0.3,
+      0.85,
+      1,
+      0.75
+    ],
+    "hosts": {
+      "broadleaf": 0.9,
+      "conifer": 0.8,
+      "grass": 0.2,
+      "edge": 0.4,
+      "built": 0.25,
+      "wet": 0
+    },
+    "ph": [
+      4.8,
+      5.8,
+      8.0,
+      8.6
+    ],
+    "clay": [
+      0,
+      0,
+      50,
+      70
+    ],
     "tpi": 0,
-    "soilTemp": [2, 5.5, 12, 16],
-    "rain": { "from": 5, "to": 21, "optimum": 30 },
+    "soilTemp": [
+      2,
+      5.5,
+      12,
+      16
+    ],
+    "rain": {
+      "from": 5,
+      "to": 21,
+      "optimum": 30
+    },
     "frostTolerance": 0.8,
     "habitat": "Thick leaf and needle litter, compost heaps, hedges, parks and gardens; nutrient-rich soils. Very common throughout Belgium, including Flanders.",
     "tips": "A late-season species: best after the first cold nights. Take a spore print — it must be pale pink.",
     "lookalikes": [
-      { "name": "Violet Cortinarius species", "risk": "toxic", "note": "Cobweb veil (cortina) on young specimens and rusty-brown spore print. Some Cortinarius are deadly." }
-    ]
+      {
+        "name": "Violet Cortinarius species",
+        "risk": "toxic",
+        "note": "Cobweb veil (cortina) on young specimens and rusty-brown spore print. Some Cortinarius are deadly."
+      }
+    ],
+    "i18n": {
+      "fr": {
+        "habitat": "Épaisses litières de feuilles et d’aiguilles, tas de compost, haies, parcs et jardins ; sols riches. Très commun dans toute la Belgique, Flandre comprise.",
+        "tips": "Une espèce d’arrière-saison : idéale après les premières nuits froides. Faites une sporée — elle doit être rose pâle.",
+        "lookalikes": [
+          {
+            "name": "Cortinaires violets (Cortinarius)",
+            "note": "Voile en toile d’araignée (cortine) sur les jeunes exemplaires et sporée brun rouille. Certains cortinaires sont mortels.",
+            "risk": "toxic"
+          }
+        ]
+      }
+    }
   },
   {
     "id": "pleurotus_ostreatus",
     "latin": "Pleurotus ostreatus",
     "gbif_name": "Pleurotus ostreatus",
-    "names": { "en": "Oyster mushroom", "fr": "Pleurote en huître", "nl": "Gewone oesterzwam" },
+    "names": {
+      "en": "Oyster mushroom",
+      "fr": "Pleurote en huître",
+      "nl": "Gewone oesterzwam"
+    },
     "color": "#7d8ca3",
-    "months": [0.85, 0.65, 0.4, 0.1, 0, 0, 0, 0, 0.1, 0.55, 0.9, 1],
-    "hosts": { "broadleaf": 1, "conifer": 0.1, "grass": 0, "edge": 0.3, "built": 0.15, "wet": 0.5 },
+    "months": [
+      0.85,
+      0.65,
+      0.4,
+      0.1,
+      0,
+      0,
+      0,
+      0,
+      0.1,
+      0.55,
+      0.9,
+      1
+    ],
+    "hosts": {
+      "broadleaf": 1,
+      "conifer": 0.1,
+      "grass": 0,
+      "edge": 0.3,
+      "built": 0.15,
+      "wet": 0.5
+    },
     "ph": null,
     "clay": null,
     "tpi": -0.5,
-    "soilTemp": [0, 3, 12, 17],
-    "rain": { "from": 3, "to": 14, "optimum": 25 },
+    "soilTemp": [
+      0,
+      3,
+      12,
+      17
+    ],
+    "rain": {
+      "from": 3,
+      "to": 14,
+      "optimum": 25
+    },
     "frostTolerance": 1,
     "habitat": "On dead or dying broadleaf wood — beech, poplar, willow — in woods, river valleys and poplar plantations, also park trees.",
     "tips": "A winter mushroom: often triggered by a cold snap. Look for shelving clusters on fallen beech trunks and poplar stumps.",
     "lookalikes": [
-      { "name": "Pleurocybella / Crepidotus / Panellus species", "risk": "inedible", "note": "Small, thin or bitter bracket-like mushrooms on wood; pick only fleshy specimens with a white-lilac spore print." }
-    ]
+      {
+        "name": "Pleurocybella / Crepidotus / Panellus species",
+        "risk": "inedible",
+        "note": "Small, thin or bitter bracket-like mushrooms on wood; pick only fleshy specimens with a white-lilac spore print."
+      }
+    ],
+    "i18n": {
+      "fr": {
+        "habitat": "Sur bois mort ou dépérissant de feuillus — hêtre, peuplier, saule — en forêt, dans les vallées et les peupleraies, aussi sur les arbres de parcs.",
+        "tips": "Un champignon d’hiver, souvent déclenché par une vague de froid. Cherchez des touffes en étagères sur les troncs de hêtres tombés et les souches de peupliers.",
+        "lookalikes": [
+          {
+            "name": "Pleurocybella, Crepidotus, Panellus",
+            "note": "Petits champignons minces ou amers en forme de console sur le bois ; ne cueillez que des exemplaires charnus à sporée blanc-lilas.",
+            "risk": "inedible"
+          }
+        ]
+      }
+    }
   },
   {
     "id": "morchella_esculenta",
     "latin": "Morchella esculenta",
     "gbif_name": "Morchella esculenta",
-    "names": { "en": "Morel", "fr": "Morille", "nl": "Gewone morielje" },
+    "names": {
+      "en": "Morel",
+      "fr": "Morille",
+      "nl": "Gewone morielje"
+    },
     "color": "#a67c52",
-    "months": [0, 0, 0.3, 1, 0.8, 0.1, 0, 0, 0, 0, 0, 0],
-    "hosts": { "broadleaf": 0.8, "conifer": 0.05, "grass": 0.3, "edge": 0.6, "built": 0.35, "wet": 0.45 },
-    "ph": [5.8, 6.9, 8.2, 8.7],
-    "clay": [0, 5, 50, 70],
+    "months": [
+      0,
+      0,
+      0.3,
+      1,
+      0.8,
+      0.1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "hosts": {
+      "broadleaf": 0.8,
+      "conifer": 0.05,
+      "grass": 0.3,
+      "edge": 0.6,
+      "built": 0.35,
+      "wet": 0.45
+    },
+    "ph": [
+      5.8,
+      6.9,
+      8.2,
+      8.7
+    ],
+    "clay": [
+      0,
+      5,
+      50,
+      70
+    ],
     "tpi": -1,
-    "soilTemp": [5, 8.5, 13, 16],
-    "rain": { "from": 4, "to": 14, "optimum": 25 },
+    "soilTemp": [
+      5,
+      8.5,
+      13,
+      16
+    ],
+    "rain": {
+      "from": 4,
+      "to": 14,
+      "optimum": 25
+    },
     "frostTolerance": 0.4,
     "habitat": "Calcareous or alluvial soils: river valleys with ash, elm and poplar, old orchards, disturbed ground and fresh wood-chip mulch in parks and gardens.",
     "tips": "Short spring window (late March–May) when soil reaches ~8–12 °C, a few days after rain. Always cook well.",
     "lookalikes": [
-      { "name": "Gyromitra esculenta (False morel)", "risk": "deadly", "note": "Brain-like lobed (not pitted) cap, stem chambered or stuffed. True morels are completely hollow when cut lengthwise." }
-    ]
+      {
+        "name": "Gyromitra esculenta (False morel)",
+        "risk": "deadly",
+        "note": "Brain-like lobed (not pitted) cap, stem chambered or stuffed. True morels are completely hollow when cut lengthwise."
+      }
+    ],
+    "i18n": {
+      "fr": {
+        "habitat": "Sols calcaires ou alluviaux : vallées avec frênes, ormes et peupliers, vieux vergers, terrains remaniés et paillis de copeaux frais dans les parcs et jardins.",
+        "tips": "Courte fenêtre printanière (fin mars–mai) quand le sol atteint ~8–12 °C, quelques jours après la pluie. Toujours bien cuire.",
+        "lookalikes": [
+          {
+            "name": "Gyromitre (fausse morille, Gyromitra esculenta)",
+            "note": "Chapeau lobé en forme de cerveau (non alvéolé), pied cloisonné ou bourré. Les vraies morilles sont entièrement creuses quand on les coupe en long.",
+            "risk": "deadly"
+          }
+        ]
+      }
+    }
   },
   {
     "id": "laetiporus_sulphureus",
     "latin": "Laetiporus sulphureus",
     "gbif_name": "Laetiporus sulphureus",
-    "names": { "en": "Chicken of the woods", "fr": "Polypore soufré", "nl": "Zwavelzwam" },
+    "names": {
+      "en": "Chicken of the woods",
+      "fr": "Polypore soufré",
+      "nl": "Zwavelzwam"
+    },
     "color": "#f7c948",
-    "months": [0, 0, 0, 0.1, 0.7, 1, 0.85, 0.6, 0.4, 0.2, 0.05, 0],
-    "hosts": { "broadleaf": 1, "conifer": 0.05, "grass": 0.1, "edge": 0.6, "built": 0.3, "wet": 0.45 },
+    "months": [
+      0,
+      0,
+      0,
+      0.1,
+      0.7,
+      1,
+      0.85,
+      0.6,
+      0.4,
+      0.2,
+      0.05,
+      0
+    ],
+    "hosts": {
+      "broadleaf": 1,
+      "conifer": 0.05,
+      "grass": 0.1,
+      "edge": 0.6,
+      "built": 0.3,
+      "wet": 0.45
+    },
     "ph": null,
     "clay": null,
     "tpi": 0,
-    "soilTemp": [10, 14, 22, 27],
-    "rain": { "from": 3, "to": 14, "optimum": 20 },
+    "soilTemp": [
+      10,
+      14,
+      22,
+      27
+    ],
+    "rain": {
+      "from": 3,
+      "to": 14,
+      "optimum": 20
+    },
     "frostTolerance": 0.1,
     "habitat": "Bracket fungus on living or dead oak, willow, cherry, robinia and poplar; woodland edges, riverbanks, parks and avenues.",
     "tips": "Harvest young, soft brackets. Must be cooked thoroughly. Avoid specimens growing on yew (Taxus) and eucalyptus.",
     "lookalikes": [
-      { "name": "Specimens on yew (Taxus)", "risk": "toxic", "note": "Same species but absorbs toxins from yew — never collect from yew trees." }
-    ]
+      {
+        "name": "Specimens on yew (Taxus)",
+        "risk": "toxic",
+        "note": "Same species but absorbs toxins from yew — never collect from yew trees."
+      }
+    ],
+    "i18n": {
+      "fr": {
+        "habitat": "Polypore en console sur chênes, saules, cerisiers, robiniers et peupliers vivants ou morts ; lisières, berges, parcs et avenues.",
+        "tips": "Récoltez des consoles jeunes et tendres. Doit être bien cuit. Évitez les exemplaires poussant sur l’if (Taxus) et l’eucalyptus.",
+        "lookalikes": [
+          {
+            "name": "Exemplaires sur if (Taxus)",
+            "note": "Même espèce, mais elle absorbe les toxines de l’if — ne récoltez jamais sur un if.",
+            "risk": "toxic"
+          }
+        ]
+      }
+    }
   }
 ]
