@@ -7,7 +7,7 @@ import { Grid } from '../src/grid.js';
 import { habitatScore } from '../src/model.js';
 
 const meta = JSON.parse(readFileSync(new URL('../public/data/grid.json', import.meta.url)));
-const data = gunzipSync(readFileSync(new URL('../public/data/grid.bin.gz', import.meta.url)));
+const data = gunzipSync(readFileSync(new URL('../public/data/grid.bin', import.meta.url)));
 const species = JSON.parse(readFileSync(new URL('../src/species.json', import.meta.url)));
 const grid = new Grid(meta, new Uint8Array(data), species);
 const SP = Object.fromEntries(species.map((s) => [s.id, s]));

@@ -45,7 +45,7 @@ The model scores each cell of about 500 × 500 m in Belgium (105 000 cells) for 
 score(cell, species, day) = habitat(cell, species) × timing(cell, species, day)
 ```
 
-**Habitat** (static, precomputed in `public/data/grid.bin.gz`):
+**Habitat** (static, precomputed in `public/data/grid.bin`):
 
 | Factor | Source |
 |---|---|

@@ -5,7 +5,7 @@ Build the static habitat grid used by the WeChMap app.
 The grid covers Belgium in regular lat/lon cells of 0.0075 deg lon x 0.005 deg lat
 (roughly 530 m x 560 m). Each layer is one uint8 per cell; layers are stored
 row-major (north row first), concatenated, and gzip-compressed into
-public/data/grid.bin.gz. Layer names, scaling and provenance go into
+public/data/grid.bin. Layer names, scaling and provenance go into
 public/data/grid.json.
 
 Two stages:
@@ -43,7 +43,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "public" / "data"
-GRID_BIN = DATA_DIR / "grid.bin.gz"
+# gzip-compressed, but deliberately not named *.gz: Android packaging strips ".gz" from asset names
+GRID_BIN = DATA_DIR / "grid.bin"
 GRID_META = DATA_DIR / "grid.json"
 SPECIES_JSON = ROOT / "src" / "species.json"
 

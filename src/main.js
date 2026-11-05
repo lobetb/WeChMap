@@ -104,7 +104,7 @@ async function boot() {
     state.grid = await Grid.load(BASE, SPECIES);
   } catch (e) {
     console.error(e);
-    setStatus('Could not load habitat data. Check your connection and reload.', 'error');
+    setStatus(`Could not load habitat data (${e.message || e}). Check your connection and reload.`, 'error');
     return;
   }
   scoreLayer = new ScoreLayer(state.grid, { opacity: 0.8, className: 'score-layer' }).addTo(map);

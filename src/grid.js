@@ -1,4 +1,4 @@
-// Loads the static habitat grid (public/data/grid.bin.gz + grid.json) and exposes
+// Loads the static habitat grid (public/data/grid.bin + grid.json) and exposes
 // per-cell accessors and cached per-species habitat suitability arrays.
 import { decodeCell, habitatScore, evidenceFromObs, suitability } from './model.js';
 
@@ -32,8 +32,8 @@ export class Grid {
         if (!r.ok) throw new Error(`grid.json: HTTP ${r.status}`);
         return r.json();
       }),
-      fetch(`${baseUrl}data/grid.bin.gz`).then((r) => {
-        if (!r.ok) throw new Error(`grid.bin.gz: HTTP ${r.status}`);
+      fetch(`${baseUrl}data/grid.bin`).then((r) => {
+        if (!r.ok) throw new Error(`grid.bin: HTTP ${r.status}`);
         return r.arrayBuffer();
       }),
     ]);
