@@ -1,6 +1,6 @@
 // Loads the static habitat grid (public/data/grid.bin + grid.json) and exposes
 // per-cell accessors and cached per-species habitat suitability arrays.
-import { decodeCell, habitatScore, evidenceFromObs, suitability } from './model.js';
+import { decodeCell, habitatScore, evidenceFromObs, suitability, soilTopoFactor } from './model.js';
 
 async function gunzipIfNeeded(buf) {
   const bytes = new Uint8Array(buf);
@@ -103,6 +103,33 @@ export class Grid {
       out[i] = habitatScore(sp, c).score;
     }
     this._habitat.set(sp.id, out);
+    return out;
+  }
+
+  /** Per-cell soil x terrain factor (used to refine scores at 12 m), cached. */
+  soilTopo(sp) {
+    const key = 'st:' + sp.id;
+    if (this._habitat.has(key)) return this._habitat.get(key);
+    const out = new Float32Array(this.n);
+    const L = {};
+    for (const name of Object.keys(this.layerIndex)) L[name] = this.layer(name);
+    for (let i = 0; i < this.n; i++) {
+      if (!this.region[i]) continue;
+      out[i] = soilTopoFactor(sp, decodeCell((name) => (L[name] ? L[name][i] : 255)));
+    }
+    this._habitat.set(key, out);
+    return out;
+  }
+
+  /** Per-cell observation evidence 0..1 (null when the build has no GBIF data), cached. */
+  evidence(sp) {
+    const obs = this.layer('obs_' + sp.id);
+    if (!this.hasGbif || !obs) return null;
+    const key = 'ev:' + sp.id;
+    if (this._habitat.has(key)) return this._habitat.get(key);
+    const out = new Float32Array(this.n);
+    for (let i = 0; i < this.n; i++) out[i] = evidenceFromObs(obs[i]);
+    this._habitat.set(key, out);
     return out;
   }
 

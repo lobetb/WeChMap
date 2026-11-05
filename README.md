@@ -60,6 +60,16 @@ preferred soil pH and clay range, and a terrain preference. The modelled habitat
 observation density (a probabilistic OR), so well-recorded hotspots stand out but unrecorded good habitat still
 shows. The area around your own finds gets a boost.
 
+**12 m detail.** From map zoom 13 upwards, every ~12 m pixel is scored on its own vegetation class:
+broadleaf or conifer forest (interior or edge), grassland (open or near trees), heath, cropland, built-up, water,
+wetland or bare ground. The classes come from ESA WorldCover 10 m and the Sentinel-2 leaf type
+(`python tools/build_grid.py fine` writes them as zoom-13 tiles to `public/fine/`, about 40 MB). The pixel score is
+the species' preference for that class, combined with the soil, terrain, observation and timing factors interpolated
+from the 500 m cells. Fields, water and roads disappear, and woods, forest edges and clearings show at their real
+shape. **Top spots** are pinned to the best 12 m pixel in each area. Soil, weather and observations stay coarser
+(250 m, ~30 km and ~500 m), so the fine detail is about *where in the landscape* to look, not a promise for an
+exact tree.
+
 **Timing** (live, computed in the browser): the fruiting-season curve, multiplied by a weather factor from
 [Open-Meteo](https://open-meteo.com). Open-Meteo is queried on a lattice of about 30 km (72 points) and the values
 are interpolated. The weather factor uses:
@@ -131,6 +141,10 @@ pip install numpy rasterio shapely
 
 ```bash
 python tools/build_grid.py base
+```
+
+```bash
+python tools/build_grid.py fine
 ```
 
 ```bash

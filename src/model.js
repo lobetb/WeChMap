@@ -77,6 +77,7 @@ export function habitatScore(sp, c) {
   let ph = 1;
   if (sp.ph && c.ph != null) ph = 0.15 + 0.85 * trapezoid(c.ph, sp.ph);
   else if (sp.ph) ph = 0.8; // unknown soil: mild uncertainty penalty
+  else ph = 0.8; // wood-decay species: a suitable (dead/old) tree is not present everywhere in a wood
 
   let texture = 1;
   if (sp.clay && c.clay != null) texture = 0.4 + 0.6 * trapezoid(c.clay, sp.clay);
@@ -181,4 +182,44 @@ export function label(score) {
   if (score >= 0.22) return 'Fair';
   if (score >= 0.1) return 'Low';
   return 'Very low';
+}
+
+// ------------------------------------------------------------------ 12 m refinement
+// Fine vegetation classes (see src/fine.js): 1 broadleaf, 2 conifer, 3 broadleaf edge, 4 conifer edge,
+// 5 grassland, 6 grassland near trees, 7 heath/shrub, 8 cropland, 9 built-up, 10 water, 11 wetland, 12 bare.
+
+/** How well a single 12 m pixel of a given class suits a species' host requirements (0..1). */
+export function fineHostWeights(sp) {
+  const h = sp.hosts;
+  const w = new Float32Array(13);
+  w[1] = h.broadleaf;
+  w[2] = h.conifer;
+  w[3] = Math.max(h.broadleaf, h.edge);
+  w[4] = Math.max(h.conifer, h.edge);
+  w[5] = h.grass;
+  w[6] = Math.max(h.grass, 0.8 * h.edge);
+  w[7] = Math.max(0.5 * h.grass, 0.4 * h.conifer);
+  w[8] = 0;
+  w[9] = h.built;
+  w[10] = 0;
+  w[11] = h.wet;
+  w[12] = 0;
+  return w;
+}
+
+/** Non-host part of the habitat score of a 500 m cell: soil pH x texture x topography. */
+export function soilTopoFactor(sp, c) {
+  const f = habitatScore(sp, c).factors;
+  return f.ph * f.texture * f.topo;
+}
+
+/**
+ * Suitability of one 12 m pixel: its own host value combined with the 500 m cell's soil/terrain,
+ * observation evidence (only where the pixel is plausible habitat) and the boost from own finds.
+ */
+export function fineSuitability(host, soilTopo, evidence, hasEvidence, boost = 0) {
+  const hab = host * soilTopo;
+  let s = hasEvidence ? 1 - (1 - 0.85 * hab) * (1 - 0.65 * evidence * Math.min(1, host * 1.5)) : hab;
+  if (boost > 0) s = 1 - (1 - s) * (1 - boost);
+  return s;
 }

@@ -22,6 +22,7 @@ Two stages:
 
 Usage:
   python tools/build_grid.py base   [--cache DIR]
+  python tools/build_grid.py fine   [--cache DIR]   (12 m vegetation tiles, needs the base cache)
   python tools/build_grid.py enrich [--skip-soil] [--skip-gbif]
 """
 from __future__ import annotations
@@ -202,7 +203,7 @@ def round_coords(obj, nd=4):
 
 
 def warp_to_fine(url: str, resampling, band: int = 1, dtype="float32", nodata=None, fill=np.nan,
-                 transform=None, shape=None):
+                 transform=None, shape=None, crs="EPSG:4326"):
     """Read a remote raster (via GDAL /vsicurl/) warped onto the fine lat/lon grid."""
     import rasterio
     from rasterio.vrt import WarpedVRT
@@ -212,7 +213,7 @@ def warp_to_fine(url: str, resampling, band: int = 1, dtype="float32", nodata=No
     path = url if url.startswith("/vsi") else "/vsicurl/" + url
     with rasterio.open(path) as src:
         dst_nodata = 0 if np.dtype(dtype).kind in "ui" else -9999.0
-        with WarpedVRT(src, crs="EPSG:4326", transform=transform, width=w, height=h,
+        with WarpedVRT(src, crs=crs, transform=transform, width=w, height=h,
                        resampling=resampling, src_nodata=nodata if nodata is not None else src.nodata,
                        nodata=dst_nodata) as vrt:
             arr = vrt.read(band, out_dtype=dtype, masked=True)
@@ -411,6 +412,138 @@ def run_base(cache: Path):
         "gbif": {},
     }
     save_grid(meta, layers)
+
+
+# ---------------------------------------------------------------- fine stage (12 m vegetation tiles)
+FINE_Z = 13
+FINE_DIR = ROOT / "public" / "fine"
+MERC = 20037508.342789244
+FINE_CLASSES = [  # value v is stored in a grayscale PNG as v * 16
+    (0, "outside"), (1, "broadleaf forest"), (2, "conifer forest"), (3, "broadleaf forest edge"),
+    (4, "conifer forest edge"), (5, "grassland"), (6, "grassland near trees"), (7, "heath / shrubland"),
+    (8, "cropland"), (9, "built-up"), (10, "water"), (11, "wetland"), (12, "bare ground / moss"),
+]
+
+
+def lon2tx(lon, z):
+    return (lon + 180) / 360 * 2 ** z
+
+
+def lat2ty(lat, z):
+    r = math.radians(lat)
+    return (1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) / 2 * 2 ** z
+
+
+def dilate(mask, r):
+    out = mask.copy()
+    for di in range(-r, r + 1):
+        for dj in range(-r, r + 1):
+            if di == 0 and dj == 0:
+                continue
+            sh = np.zeros_like(mask)
+            ys = slice(max(di, 0), mask.shape[0] + min(di, 0))
+            yd = slice(max(-di, 0), mask.shape[0] + min(-di, 0))
+            xs = slice(max(dj, 0), mask.shape[1] + min(dj, 0))
+            xd = slice(max(-dj, 0), mask.shape[1] + min(-dj, 0))
+            sh[yd, xd] = mask[ys, xs]
+            out |= sh
+    return out
+
+
+def run_fine(cache: Path):
+    """Classify every ~12 m pixel (Web Mercator zoom 13 tiles of 256 px) into vegetation classes."""
+    from PIL import Image
+    from rasterio.enums import Resampling
+    from rasterio.features import rasterize
+    from rasterio.transform import from_origin
+    from rasterio.warp import transform_geom
+    from shapely.geometry import shape, mapping
+    from shapely.ops import unary_union
+
+    z = FINE_Z
+    tx0, tx1 = int(lon2tx(LON0, z)), int(lon2tx(LON1, z))
+    ty0, ty1 = int(lat2ty(LAT1, z)), int(lat2ty(LAT0, z))
+    ntx = tx1 - tx0 + 1
+    res = 2 * MERC / (256 * 2 ** z)
+    halo = 3
+
+    d = json.loads((cache / "ne_admin1.geojson").read_text())
+    bel = unary_union([shape(f["geometry"]) for f in d["features"] if f["properties"].get("adm0_a3") == "BEL"])
+    bel3857 = transform_geom("EPSG:4326", "EPSG:3857", mapping(bel))
+    ndvi = np.load(cache / "ndvi_fine.npy")  # 4326 working grid from the base stage
+    wc_urls = [f"https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/"
+               f"ESA_WorldCover_10m_2021_v200_N{la:02d}E{lo:03d}_Map.tif" for la in (48, 51) for lo in (0, 3, 6)]
+
+    FINE_DIR.mkdir(parents=True, exist_ok=True)
+    has = np.zeros((ty1 - ty0 + 1, ntx), bool)
+    total_bytes = 0
+    counts = np.zeros(13, np.int64)
+    for ty in range(ty0, ty1 + 1):
+        W, H = ntx * 256, 256 + 2 * halo
+        x0 = -MERC + tx0 * 256 * res
+        y0 = MERC - ty * 256 * res + halo * res
+        tr = from_origin(x0, y0, res, res)
+        inside = rasterize([(bel3857, 1)], out_shape=(H, W), transform=tr, fill=0, dtype=np.uint8) > 0
+        if not inside[halo:-halo].any():
+            continue
+        lc = np.zeros((H, W), np.uint8)
+        for url in wc_urls:
+            try:
+                a = warp_to_fine(url, Resampling.nearest, dtype="uint8", nodata=0, fill=0,
+                                 transform=tr, shape=(H, W), crs="EPSG:3857")
+            except Exception as e:
+                log("  worldcover skipped:", e)
+                continue
+            lc = np.where(lc == 0, a, lc)
+        # leaf type from the 66 m leaf-off NDVI grid (separable lookup)
+        xs = x0 + (np.arange(W) + 0.5) * res
+        ys = y0 - (np.arange(H) + 0.5) * res
+        lons = np.degrees(xs / 6378137.0)
+        lats = np.degrees(2 * np.arctan(np.exp(ys / 6378137.0)) - math.pi / 2)
+        ci = np.clip(((lons - LON0) / (DLON / FINE)).astype(int), 0, FCOLS - 1)
+        ri = np.clip(((LAT1 - lats) / (DLAT / FINE)).astype(int), 0, FROWS - 1)
+        nd = ndvi[ri[:, None], ci[None, :]]
+        tree = lc == 10
+        conifer = tree & (nd >= 0.59)
+        open_ = np.isin(lc, [20, 30, 40, 60, 90, 100])
+        near_open = dilate(open_, 2)
+        near_tree = dilate(tree, 2)
+        cls = np.zeros((H, W), np.uint8)
+        cls[tree & ~conifer] = 1
+        cls[conifer] = 2
+        cls[tree & ~conifer & near_open] = 3
+        cls[conifer & near_open] = 4
+        cls[lc == 30] = 5
+        cls[(lc == 30) & near_tree] = 6
+        cls[lc == 20] = 7
+        cls[lc == 40] = 8
+        cls[lc == 50] = 9
+        cls[lc == 80] = 10
+        cls[lc == 90] = 11
+        cls[np.isin(lc, [60, 70, 100])] = 12
+        cls[~inside] = 0
+        cls = cls[halo:-halo]
+        for k in range(ntx):
+            t = cls[:, k * 256:(k + 1) * 256]
+            if not t.any():
+                continue
+            out = FINE_DIR / str(z) / str(tx0 + k) / f"{ty}.png"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(t * 16, mode="L").save(out, optimize=True)
+            total_bytes += out.stat().st_size
+            has[ty - ty0, k] = True
+            counts += np.bincount(t.ravel(), minlength=13)
+        log(f"fine row {ty - ty0 + 1}/{ty1 - ty0 + 1}: {int(has[ty - ty0].sum())} tiles, total {total_bytes / 1e6:.1f} MB")
+    index = {
+        "z": z, "x0": tx0, "y0": ty0, "nx": ntx, "ny": ty1 - ty0 + 1,
+        "has": "".join("1" if v else "0" for v in has.ravel()),
+        "encoding": "grayscale PNG, class = round(value / 16)",
+        "classes": {v: n for v, n in FINE_CLASSES},
+        "source": "ESA WorldCover 2021 (10 m) + Sentinel-2 leaf-off NDVI; edges = within ~25 m of the other cover",
+        "pixel_share": {n: round(float(counts[v]) / max(1, counts[1:].sum()), 4) for v, n in FINE_CLASSES if v},
+    }
+    (FINE_DIR / "index.json").write_text(json.dumps(index))
+    log(f"fine: {int(has.sum())} tiles, {total_bytes / 1e6:.1f} MB")
 
 
 # ---------------------------------------------------------------- enrich stage
@@ -625,7 +758,7 @@ def run_enrich(skip_soil: bool, skip_gbif: bool):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", choices=["base", "enrich"])
+    ap.add_argument("stage", choices=["base", "fine", "enrich"])
     ap.add_argument("--cache", default=str(ROOT / ".cache"))
     ap.add_argument("--skip-soil", action="store_true")
     ap.add_argument("--skip-gbif", action="store_true")
@@ -636,6 +769,8 @@ def main():
     os.environ.setdefault("VSI_CACHE", "TRUE")
     if a.stage == "base":
         run_base(Path(a.cache))
+    elif a.stage == "fine":
+        run_fine(Path(a.cache))
     else:
         run_enrich(a.skip_soil, a.skip_gbif)
 

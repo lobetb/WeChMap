@@ -4,7 +4,8 @@ import L from 'leaflet';
 import SPECIES from './species.json';
 import { Grid, findBoostField } from './grid.js';
 import { fetchWeather, todayIndex, timingLattice, LATTICE, localWeather } from './weather.js';
-import { habitatScore, weatherFactors, seasonWeight, evidenceFromObs, label } from './model.js';
+import { habitatScore, weatherFactors, seasonWeight, evidenceFromObs, label, fineHostWeights, fineSuitability } from './model.js';
+import { FineTiles, FINE_CLASS_NAMES, fineXY, fineLatLon } from './fine.js';
 import { listFinds, saveFind, deleteFind, compressPhoto, exportGeoJSON, importGeoJSON } from './finds.js';
 import { ScoreLayer, baseLayers, referenceOverlays, gbifLayer, rampCss } from './layers.js';
 import { $, $$, esc, ICONS, Sheet, toast, fmtDate, distanceKm } from './ui.js';
@@ -101,7 +102,7 @@ async function boot() {
   buildChrome();
   setStatus('Loading habitat data…');
   try {
-    state.grid = await Grid.load(BASE, SPECIES);
+    [state.grid, state.fine] = await Promise.all([Grid.load(BASE, SPECIES), FineTiles.load(BASE)]);
   } catch (e) {
     console.error(e);
     setStatus(`Could not load habitat data (${e.message || e}). Check your connection and reload.`, 'error');
@@ -325,13 +326,18 @@ function timingField(sp) {
   return out;
 }
 
+/** Coarse scores for one species, plus the per-cell factors the 12 m view needs. */
 function speciesScores(sp) {
-  const suit = state.grid.suitability(sp, findBoost(sp));
-  if (state.mode === 'habitat') return suit;
+  const g = state.grid;
+  const boost = findBoost(sp);
+  const suit = g.suitability(sp, boost);
+  const fine = { host: fineHostWeights(sp), soilTopo: g.soilTopo(sp), ev: g.evidence(sp), boost, timing: null };
+  if (state.mode === 'habitat') return { scores: suit, fine };
   const t = timingField(sp);
+  fine.timing = t;
   const out = new Float32Array(suit.length);
   for (let i = 0; i < suit.length; i++) out[i] = suit[i] * t[i];
-  return out;
+  return { scores: out, fine };
 }
 
 function recompute() {
@@ -340,8 +346,10 @@ function recompute() {
   if (state.species === 'all') {
     const best = new Float32Array(g.n);
     const arg = new Uint8Array(g.n);
+    state.fineParams = [];
     SPECIES.forEach((sp, s) => {
-      const sc = speciesScores(sp);
+      const { scores: sc, fine } = speciesScores(sp);
+      state.fineParams.push(fine);
       for (let i = 0; i < g.n; i++)
         if (sc[i] > best[i]) {
           best[i] = sc[i];
@@ -351,18 +359,69 @@ function recompute() {
     state.scores = best;
     state.argmax = arg;
   } else {
-    state.scores = speciesScores(SP[state.species]);
+    const { scores, fine } = speciesScores(SP[state.species]);
+    state.scores = scores;
+    state.fineParams = [fine];
     state.argmax = null;
   }
   // "Now" scores are small numbers multiplied together; stretch for display so that
   // the best cells of the day reach the top of the colour ramp.
-  scoreLayer.setScores(displayScale(state.scores));
-  $('#modeHint').textContent =
-    state.mode === 'habitat'
-      ? 'Where it can grow (any time of year)'
-      : state.wx
-        ? 'Chance of finding it on the selected day'
-        : 'Seasonal estimate (no live weather)';
+  scoreLayer.setScores(displayScale(state.scores), state.fine, state.fineParams);
+  updateHint();
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Main fruiting months, e.g. "Aug–Nov" (handles seasons that wrap over New Year). */
+function seasonRange(sp) {
+  const on = sp.months.map((w) => w >= 0.5);
+  let start = on.findIndex((v, i) => v && !on[(i + 11) % 12]);
+  if (start < 0) return 'all year';
+  let end = start;
+  while (on[(end + 1) % 12] && (end + 1) % 12 !== start) end = (end + 1) % 12;
+  return start === end ? MONTHS[start] : `${MONTHS[start]}–${MONTHS[end]}`;
+}
+
+/** Why a species scores low right now (season or the most limiting weather factor), or null. */
+function lowConditionsReason(sp) {
+  const t = nationalTiming(sp, state.dayOffset);
+  if (t >= 0.2) return null;
+  const date = state.wx ? state.wx.days[state.today + state.dayOffset] + 'T12:00:00Z' : new Date();
+  if (seasonWeight(sp, date) < 0.3) return `out of season (best ${seasonRange(sp)})`;
+  if (!state.wx) return 'end of its season';
+  // weather at the centre of Belgium
+  const k = Math.round((50.6 - LATTICE.lat0) / LATTICE.dlat) * LATTICE.nlon + Math.round((4.5 - LATTICE.lon0) / LATTICE.dlon);
+  const wf = weatherFactors(sp, state.wx.points[k], state.today + state.dayOffset);
+  const f = wf.factors;
+  const worst = Object.entries(f).sort((a, b) => a[1] - b[1])[0][0];
+  if (worst === 'temperature' && wf.soilT != null)
+    return wf.soilT < sp.soilTemp[1]
+      ? `soil too cold (${wf.soilT.toFixed(0)} °C, it prefers ${sp.soilTemp[1]}–${sp.soilTemp[2]} °C)`
+      : `soil too warm (${wf.soilT.toFixed(0)} °C, it prefers ${sp.soilTemp[1]}–${sp.soilTemp[2]} °C)`;
+  if (worst === 'rain') return `too little rain ${sp.rain.from}–${sp.rain.to} days ago (${Math.round(wf.rainMm ?? 0)} mm, needs ≈${sp.rain.optimum} mm)`;
+  if (worst === 'moisture') return 'soils too dry';
+  if (worst === 'frost') return `recent frosts (${wf.frostDays} nights)`;
+  return 'end of its season';
+}
+
+function updateHint() {
+  const el = $('#modeHint');
+  if (state.mode === 'habitat') {
+    el.textContent = 'Where it can grow (any time of year)';
+    return;
+  }
+  const sp = state.species !== 'all' && SP[state.species];
+  const why = sp && lowConditionsReason(sp);
+  if (why) {
+    el.innerHTML = `<b>Few ${esc(sp.names.en.toLowerCase())} expected now:</b> ${esc(why)}. <button class="link" id="toHabitat">Show where it grows</button>`;
+    $('#toHabitat').addEventListener('click', () => {
+      state.mode = 'habitat';
+      markMode();
+      recompute();
+      savePrefs();
+    });
+    return;
+  }
+  el.textContent = state.wx ? 'Chance of finding it on the selected day' : 'Seasonal estimate (no live weather)';
 }
 
 function displayScale(scores) {
@@ -456,13 +515,21 @@ async function locate() {
 }
 
 // ------------------------------------------------------------------ spot info
-function rankAt(i, lat, lon) {
+function rankAt(i, lat, lon, fineCls = null) {
   const g = state.grid;
   const c = g.cell(i);
   return SPECIES.map((sp) => {
     const hab = habitatScore(sp, c);
     const ev = g.hasGbif ? evidenceFromObs(g.obs(sp.id, i)) : 0;
-    const suit = g.suitability(sp, findBoost(sp))[i];
+    const boost = findBoost(sp);
+    let suit = g.suitability(sp, boost)[i];
+    let fineHost = null;
+    if (fineCls) {
+      // refine with the 12 m vegetation class of the exact spot
+      fineHost = fineHostWeights(sp)[fineCls];
+      const f = hab.factors;
+      suit = fineSuitability(fineHost, f.ph * f.texture * f.topo, ev, g.hasGbif, boost ? boost[i] : 0);
+    }
     let t = null;
     let wf = null;
     if (state.wx) {
@@ -491,7 +558,7 @@ function rankAt(i, lat, lon) {
       t = seasonWeight(sp, new Date()) * 0.75;
     }
     const now = suit * t;
-    return { sp, hab, ev, suit, t, wf, now, score: state.mode === 'habitat' ? suit : now };
+    return { sp, hab, ev, suit, t, wf, now, fineHost, score: state.mode === 'habitat' ? suit : now };
   }).sort((a, b) => b.score - a.score);
 }
 
@@ -499,7 +566,7 @@ const pct = (x) => Math.round(x * 100);
 const bar = (x, color) =>
   `<span class="bar"><span style="width:${Math.max(2, pct(Math.min(1, x)))}%;background:${color || rampCss(x)}"></span></span>`;
 
-function showSpot(lat, lon) {
+async function showSpot(lat, lon) {
   const g = state.grid;
   if (!g) return;
   const i = g.index(lat, lon);
@@ -507,13 +574,14 @@ function showSpot(lat, lon) {
     toast('Outside Belgium — no habitat data here.');
     return;
   }
+  const fineCls = state.fine ? await state.fine.classAt(lat, lon) : null;
   if (spotMarker) spotMarker.setLatLng([lat, lon]);
   else
     spotMarker = L.circleMarker([lat, lon], { radius: 9, color: '#111', weight: 2, fill: false, interactive: false }).addTo(
       map,
     );
   const c = g.cell(i);
-  const ranks = rankAt(i, lat, lon);
+  const ranks = rankAt(i, lat, lon, fineCls);
   const region = ['', 'Flanders', 'Wallonia', 'Brussels'][c.region];
   const wx = state.wx ? localWeather(state.wx, lat, lon, state.today + state.dayOffset) : null;
   const forest =
@@ -545,7 +613,8 @@ function showSpot(lat, lon) {
     <h2>${state.mode === 'habitat' ? 'Habitat at this spot' : 'Chances here · ' + esc($('#dayLabel').textContent)}</h2>
     <p class="muted">${lat.toFixed(5)}, ${lon.toFixed(5)} · ${region}${dist}</p>
     <div class="facts">
-      <div><b>Vegetation</b><span>${forest}${c.grass > 0.2 ? ` · ${pct(c.grass)}% grassland` : ''}${
+      ${fineCls ? `<div><b>Exact spot</b><span>${esc(FINE_CLASS_NAMES[fineCls])} <small class="muted">(12 m)</small></span></div>` : ''}
+      <div><b>${fineCls ? 'Around (500 m)' : 'Vegetation'}</b><span>${forest}${c.grass > 0.2 ? ` · ${pct(c.grass)}% grassland` : ''}${
         c.edge > 0.3 ? ' · forest edges' : ''
       }</span></div>
       <div><b>Soil (topsoil)</b><span>${soil}</span></div>
@@ -588,12 +657,14 @@ function showSpot(lat, lon) {
 
 function detailHtml(r) {
   const f = r.hab.factors;
-  const rows = [
-    ['Host vegetation', f.host],
+  const rows = [];
+  if (r.fineHost != null) rows.push(['Vegetation at this exact spot (12 m)', r.fineHost]);
+  rows.push(
+    [r.fineHost != null ? 'Host trees in the 500 m square' : 'Host vegetation', f.host],
     ['Soil pH', f.ph],
     ['Soil texture', f.texture],
     ['Topography', f.topo],
-  ];
+  );
   if (state.grid.hasGbif) rows.push(['Recorded nearby (GBIF)', r.ev]);
   rows.push(['Habitat overall', r.suit]);
   if (state.mode === 'now') {
@@ -657,7 +728,38 @@ async function nearbyRecords(lat, lon, out) {
 }
 
 // ------------------------------------------------------------------ top spots
-function showTopSpots() {
+/** Move a top spot from its 500 m cell centre to the cell's best 12 m pixel for the species. */
+async function snapToFine(q, sp) {
+  const g = state.grid;
+  if (!state.fine) return;
+  const r = Math.floor(q.i / g.cols);
+  const c = q.i % g.cols;
+  const [X0, Y0] = fineXY(g.lat1 - r * g.dlat, g.lon0 + c * g.dlon);
+  const [X1, Y1] = fineXY(g.lat1 - (r + 1) * g.dlat, g.lon0 + (c + 1) * g.dlon);
+  const host = fineHostWeights(sp);
+  const [cx, cy] = [(X0 + X1) / 2, (Y0 + Y1) / 2];
+  let best = null;
+  const tiles = new Map();
+  for (let Y = Math.floor(Y0); Y < Y1; Y++) {
+    for (let X = Math.floor(X0); X < X1; X++) {
+      const key = Math.floor(X / 256) + '/' + Math.floor(Y / 256);
+      if (!tiles.has(key)) tiles.set(key, await state.fine.tile(Math.floor(X / 256), Math.floor(Y / 256)));
+      const t = tiles.get(key);
+      if (!t) continue;
+      const cls = t[(Y % 256) * 256 + (X % 256)];
+      const h = host[cls];
+      if (!h) continue;
+      const d = (X - cx) ** 2 + (Y - cy) ** 2;
+      if (!best || h > best.h || (h === best.h && d < best.d)) best = { h, d, X, Y, cls };
+    }
+  }
+  if (best) {
+    q.p = fineLatLon(best.X + 0.5, best.Y + 0.5);
+    q.cls = best.cls;
+  }
+}
+
+async function showTopSpots() {
   const g = state.grid;
   if (!g || !state.scores) return;
   const b = map.getBounds();
@@ -685,17 +787,19 @@ function showTopSpots() {
     return;
   }
   const what = state.species === 'all' ? 'all species' : SP[state.species].names.en;
+  await Promise.all(picked.map((q) => snapToFine(q, state.argmax ? SPECIES[state.argmax[q.i]] : SP[state.species])));
   const body = sheet.open(
     `<h2>Top spots in view · ${esc(what)}</h2>
-     <p class="muted">${state.mode === 'now' ? esc($('#dayLabel').textContent) + ' · ' : ''}best cells of ~500 m in the visible map area. Zoom in to search more locally.</p>
+     <p class="muted">${state.mode === 'now' ? esc($('#dayLabel').textContent) + ' · ' : ''}best ~500 m areas in the visible map, each pinned to its most suitable 12 m spot. Zoom in to search more locally.</p>
      <ol class="spots">${picked
        .map((q, n) => {
          const c = g.cell(q.i);
          const sp = state.argmax ? SPECIES[state.argmax[q.i]] : SP[state.species];
          const d = state.me ? `${distanceKm(state.me, q.p).toFixed(1)} km` : '';
-         const veg =
-           c.tree < 0.05 ? 'open land' : c.conifer == null ? 'woodland' : c.conifer > 0.6 ? 'conifer wood' : c.conifer < 0.25 ? 'broadleaf wood' : 'mixed wood';
-         return `<li data-i="${q.i}"><span class="num">${n + 1}</span><span class="spot-main"><b>${label(q.s)}</b> ${
+         const veg = q.cls
+           ? FINE_CLASS_NAMES[q.cls]
+           : c.tree < 0.05 ? 'open land' : c.conifer == null ? 'woodland' : c.conifer > 0.6 ? 'conifer wood' : c.conifer < 0.25 ? 'broadleaf wood' : 'mixed wood';
+         return `<li data-n="${n}"><span class="num">${n + 1}</span><span class="spot-main"><b>${label(q.s)}</b> ${
            state.species === 'all' ? '· ' + esc(sp.names.en) : ''
          }<small>${veg}${c.ph != null ? ' · pH ' + c.ph.toFixed(1) : ''} · ${c.elev} m</small></span>${bar(
            Math.pow(q.s, 0.85),
@@ -705,8 +809,8 @@ function showTopSpots() {
   );
   body.querySelectorAll('.spots li').forEach((li) =>
     li.addEventListener('click', () => {
-      const [lat, lon] = g.center(+li.dataset.i);
-      map.flyTo([lat, lon], Math.max(map.getZoom(), 14));
+      const [lat, lon] = picked[+li.dataset.n].p;
+      map.flyTo([lat, lon], Math.max(map.getZoom(), 15));
       setTimeout(() => showSpot(lat, lon), 600);
     }),
   );

@@ -1,5 +1,5 @@
 // WeChMap service worker: offline app shell + habitat data, cached weather and viewed map tiles.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `wechmap-shell-${VERSION}`;
 const DATA = `wechmap-data-${VERSION}`;
 const TILES = `wechmap-tiles-${VERSION}`;
