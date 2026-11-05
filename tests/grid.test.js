@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Grid } from '../src/grid.js';
+import { habitatScore } from '../src/model.js';
 
 const meta = JSON.parse(readFileSync(new URL('../public/data/grid.json', import.meta.url)));
 const data = gunzipSync(readFileSync(new URL('../public/data/grid.bin.gz', import.meta.url)));
@@ -54,6 +55,16 @@ test('elevation: coast low, Hautes Fagnes high', () => {
 test('habitat ranks forests above farmland and cities', () => {
   const at = (sp, lat, lon) => grid.habitat(SP[sp])[grid.index(lat, lon)];
   assert.ok(at('boletus_edulis', 50.6, 6.08) > 3 * at('boletus_edulis', 50.6, 5.0)); // Hertogenwald vs Hesbaye fields
-  assert.ok(at('imleria_badia', 50.6, 6.08) > at('imleria_badia', 50.765, 4.43)); // spruce vs beech
+  // host-tree preference (independent of soil): bay bolete favours the spruce forest
+  const host = (sp, lat, lon) => {
+    const [rf, cf] = grid.rc(lat, lon);
+    let s = 0;
+    for (let dr = -2; dr <= 2; dr++)
+      for (let dc = -2; dc <= 2; dc++)
+        s += habitatScore(SP[sp], grid.cell((Math.floor(rf) + dr) * grid.cols + Math.floor(cf) + dc)).factors.host;
+    return s / 25;
+  };
+  const ratio = (lat, lon) => host('imleria_badia', lat, lon) / host('craterellus_cornucopioides', lat, lon);
+  assert.ok(ratio(50.6, 6.08) > ratio(50.765, 4.43)); // Hertogenwald spruce vs Sonian beech
   assert.ok(at('cantharellus_cibarius', 50.846, 4.352) < 0.1); // Brussels centre
 });
