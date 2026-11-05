@@ -1,8 +1,8 @@
-name: Build & deploy app
+name: Build web app + Android APK
 
 # Enriches the committed habitat grid with fresh GBIF observations and SoilGrids soil data,
-# runs the tests, builds the PWA and publishes it on GitHub Pages.
-# Runs on every push to the default branch, weekly (to refresh observations) and on demand.
+# runs the tests, builds the PWA (published on GitHub Pages) and the Android APK
+# (published as a GitHub Release). Runs on every push, weekly and on demand.
 on:
   push:
   schedule:
@@ -10,12 +10,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
 concurrency:
-  group: pages
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -44,6 +44,35 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+      # ---------------- Android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Sync web build into the Android project
+        run: npx cap sync android
+      - name: Build signed APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/WeChMap-1.0.${{ github.run_number }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WeChMap-apk
+          path: WeChMap-*.apk
+      - name: Publish APK as a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" WeChMap-*.apk \
+            --target "$GITHUB_SHA" \
+            --title "WeChMap 1.0.${{ github.run_number }}" \
+            --notes "Android app built from ${GITHUB_SHA::7} on branch ${GITHUB_REF_NAME}. Download the .apk on your phone and open it to install (allow installing from your browser/file manager when asked). Installs over earlier versions and keeps your finds."
 
   deploy:
     needs: build

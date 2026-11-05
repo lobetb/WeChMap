@@ -7,8 +7,9 @@ import { fetchWeather, todayIndex, timingLattice, LATTICE, localWeather } from '
 import { habitatScore, weatherFactors, seasonWeight, evidenceFromObs, label } from './model.js';
 import { listFinds, saveFind, deleteFind, compressPhoto, exportGeoJSON, importGeoJSON } from './finds.js';
 import { ScoreLayer, baseLayers, referenceOverlays, gbifLayer, rampCss } from './layers.js';
-import { $, $$, esc, ICONS, Sheet, toast, fmtDate, distanceKm, download } from './ui.js';
+import { $, $$, esc, ICONS, Sheet, toast, fmtDate, distanceKm } from './ui.js';
 import { REGION_RULES, SAFETY } from './texts.js';
+import { isNative, saveTextFile, onBackButton } from './native.js';
 
 const BASE = import.meta.env.BASE_URL;
 const SP = Object.fromEntries(SPECIES.map((s) => [s.id, s]));
@@ -873,7 +874,11 @@ function showFindsList() {
   );
   const doExport = async (photos) => {
     const gj = await exportGeoJSON(state.finds, { photos, speciesById: SP });
-    download(`wechmap-finds-${new Date().toISOString().slice(0, 10)}.geojson`, JSON.stringify(gj, null, 1));
+    try {
+      await saveTextFile(`wechmap-finds-${new Date().toISOString().slice(0, 10)}.geojson`, JSON.stringify(gj, null, 1));
+    } catch (err) {
+      if (!/cancel/i.test(String(err?.message))) toast('Export failed: ' + (err?.message || err));
+    }
   };
   $('#exp', body).addEventListener('click', () => doExport(false));
   $('#expP', body).addEventListener('click', () => doExport(true));
@@ -1050,7 +1055,20 @@ function showAbout() {
 }
 
 // ------------------------------------------------------------------ PWA
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+onBackButton(() => {
+  if (state.placing) {
+    stopPlacing();
+    return true;
+  }
+  if (sheet.isOpen) {
+    sheet.close();
+    return true;
+  }
+  return false;
+});
+
+// The Android app ships its files inside the APK, so the service worker is only for the web version.
+if ('serviceWorker' in navigator && import.meta.env.PROD && !isNative) {
   window.addEventListener('load', () => navigator.serviceWorker.register(`${BASE}sw.js`).catch(() => {}));
 }
 

@@ -101,6 +101,28 @@ The app is then served at `https://<user>.github.io/WeChMap/`.
 To install it on a phone, open that URL. On Android (Chrome), choose **Add to Home screen / Install app**. On iOS
 (Safari), choose **Share → Add to Home Screen**.
 
+## Android app (APK)
+
+The Android app is the same web app wrapped with [Capacitor](https://capacitorjs.com) (`android/`).
+GitHub Actions builds a signed APK on every push. It appears under **Releases** (`WeChMap-1.0.N.apk`) and as a
+workflow artifact. To install it, download the APK on your phone and open it, allowing "install unknown apps"
+for your browser or file manager when asked. New versions install over old ones and keep your finds.
+
+To build it locally you need the Android SDK and JDK 21:
+
+```bash
+npm run build && npx cap sync android
+```
+
+```bash
+cd android && ./gradlew assembleRelease
+```
+
+The APK is signed with the project key `android/app/wechmap.keystore`, so that every build can update the
+previous one. That key is public, which is fine for personal sideloading. Before publishing on the Play Store,
+create your own key and supply it through the `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` environment variables.
+
 ## Rebuilding the base habitat grid
 
 ```bash

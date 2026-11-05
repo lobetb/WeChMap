@@ -1,0 +1,8 @@
+{
+  "appId": "be.wechmap.app",
+  "appName": "WeChMap",
+  "webDir": "dist",
+  "android": {
+    "appendUserAgent": "WeChMap/1.0 (+https://github.com/lobetb/WeChMap)"
+  }
+}
