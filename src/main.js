@@ -247,7 +247,14 @@ function buildChrome() {
 }
 
 function markChip() {
-  $$('#chips .chip').forEach((c) => c.classList.toggle('active', c.dataset.sp === state.species));
+  $$('#chips .chip').forEach((c) => {
+    c.classList.toggle('active', c.dataset.sp === state.species);
+    c.setAttribute('aria-pressed', String(c.dataset.sp === state.species));
+  });
+  const sp = SP[state.species];
+  $('#selName').innerHTML = sp
+    ? `<span class="dot" style="background:${sp.color}"></span>${esc(spName(sp))}`
+    : `<span class="dot all"></span>${esc(t('chip.all'))}`;
   const active = $(`#chips .chip[data-sp="${state.species}"]`);
   active?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
 }
