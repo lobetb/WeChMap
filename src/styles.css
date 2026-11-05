@@ -141,11 +141,12 @@ body.placing #controls, body.placing .fabs { display: none; }
 .sheet {
   position: fixed; z-index: 1100; left: 0; right: 0; bottom: 0; height: 45vh;
   background: var(--bg); border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.25);
-  transform: translateY(105%); transition: transform .22s ease, height .18s ease;
+  transform: translateY(105%); visibility: hidden;
+  transition: transform .22s ease, height .18s ease, visibility 0s linear .22s;
   display: flex; flex-direction: column; max-width: 720px; margin: 0 auto;
   padding-bottom: var(--safe-b);
 }
-.sheet.open { transform: none; }
+.sheet.open { transform: none; visibility: visible; transition: transform .22s ease, height .18s ease, visibility 0s; }
 .sheet.dragging { transition: none; }
 .sheet-handle { padding: 8px 0 4px; display: grid; place-items: center; cursor: grab; touch-action: none; }
 .sheet-handle span { width: 42px; height: 5px; border-radius: 3px; background: var(--line); }
@@ -238,7 +239,9 @@ table.factors td:last-child { text-align: right; width: 44px; color: var(--muted
 #toast.show { opacity: .95; transform: translate(-50%, 0); }
 
 @media (min-width: 800px) {
-  .sheet { left: 12px; right: auto; width: 440px; bottom: 140px; border-radius: 18px; margin: 0; max-height: calc(100vh - 250px); }
+  .sheet { left: 12px; right: auto; width: 440px; bottom: 140px; border-radius: 18px; margin: 0; max-height: calc(100vh - 250px);
+    transform: translateY(calc(100% + 160px)); }
+  .sheet.open { transform: none; }
   #controls { left: 12px; bottom: 12px; }
 }
 
