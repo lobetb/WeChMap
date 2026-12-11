@@ -128,10 +128,35 @@ npm run build && npx cap sync android
 cd android && ./gradlew assembleRelease
 ```
 
-The APK is signed with the project key `android/app/wechmap.keystore`, so that every build can update the
-previous one. That key is public, which is fine for personal sideloading. Before publishing on the Play Store,
-create your own key and supply it through the `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` environment variables.
+A local build without a release key is signed with the standard Android debug key, for testing only.
+
+### Release signing key
+
+Released APKs are signed with a private key so that every new version installs as an update over the previous
+one. The key is never committed. GitHub Actions reads it from four repository secrets
+(**Settings → Secrets and variables → Actions**):
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | The `.jks` key file, base64-encoded |
+| `ANDROID_KEYSTORE_PASSWORD` | The key store password |
+| `ANDROID_KEY_ALIAS` | The key alias (`wechmap`) |
+| `ANDROID_KEY_PASSWORD` | The key password |
+
+To create the key (`keytool` comes with any JDK, including Android Studio's):
+
+```bash
+keytool -genkeypair -v -keystore wechmap-release.jks -alias wechmap -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 wechmap-release.jks > wechmap-release.jks.b64   # macOS: base64 -i wechmap-release.jks -o wechmap-release.jks.b64
+```
+
+Keep `wechmap-release.jks` and its password somewhere safe: without them you cannot publish updates that
+install over existing installations. If the secrets are missing, the workflow still builds and deploys the web
+app but skips the APK.
+
+**Upgrading from versions before the key change:** versions up to 1.0.15 were signed with a different key, so
+Android will not install the new APK over them. Export your finds (My finds → Export), uninstall the old app,
+install the new one, and import them again.
 
 ## Rebuilding the base habitat grid
 
