@@ -58,14 +58,24 @@ jobs:
         id: key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set: skipping the Android APK."
             echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-            echo "ok=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          # Line breaks or spaces from copy-pasting the secret are not part of the key.
+          if ! printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/release.jks"; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not valid base64. Paste the whole content of the .b64 file made from the .jks key."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "${KEY_ALIAS:-wechmap}" > /dev/null; then
+            echo "::error::The signing key could not be opened: check ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS, and that ANDROID_KEYSTORE_BASE64 comes from the .jks file."
+            exit 1
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
       - name: Sync web build into the Android project
         if: steps.key.outputs.ok == 'true'
         run: npx cap sync android
