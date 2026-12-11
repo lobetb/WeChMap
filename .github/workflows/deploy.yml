@@ -51,23 +51,47 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      # The release signing key is stored in the ANDROID_KEYSTORE_BASE64 secret (a base64-encoded .jks file),
+      # with its passwords in ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD and its alias in ANDROID_KEY_ALIAS.
+      # Without the secret the web app is still built and deployed, but no APK is published.
+      - name: Decode signing key
+        id: key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set: skipping the Android APK."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Sync web build into the Android project
+        if: steps.key.outputs.ok == 'true'
         run: npx cap sync android
       - name: Build signed APK
+        if: steps.key.outputs.ok == 'true'
         working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/WeChMap-1.0.${{ github.run_number }}.apk"
       - name: Check APK contents
+        if: steps.key.outputs.ok == 'true'
         run: node tools/check_apk.mjs WeChMap-*.apk
       - uses: actions/upload-artifact@v4
+        if: steps.key.outputs.ok == 'true'
         with:
           name: WeChMap-apk
           path: WeChMap-*.apk
       - name: Publish APK as a GitHub Release
+        if: steps.key.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

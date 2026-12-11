@@ -18,23 +18,23 @@ android {
         }
     }
     // A fixed signing key is needed so that new versions install as updates (keeping your finds).
-    // If the ANDROID_KEYSTORE_* environment variables are set (e.g. from GitHub secrets) that key
-    // is used; otherwise the project key in app/wechmap.keystore.
+    // The release key is private: CI decodes it from GitHub secrets and passes its location and
+    // passwords in the ANDROID_KEYSTORE_* / ANDROID_KEY_* environment variables. Without them
+    // (e.g. a local build), the APK is signed with the standard Android debug key instead.
+    def releaseKeystore = System.getenv("ANDROID_KEYSTORE_FILE")
     signingConfigs {
-        wechmap {
-            def ks = System.getenv("ANDROID_KEYSTORE_FILE")
-            storeFile ks ? file(ks) : file("wechmap.keystore")
-            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "wechmap-android"
-            keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "wechmap"
-            keyPassword System.getenv("ANDROID_KEY_PASSWORD") ?: "wechmap-android"
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "wechmap"
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
         }
     }
     buildTypes {
-        debug {
-            signingConfig signingConfigs.wechmap
-        }
         release {
-            signingConfig signingConfigs.wechmap
+            signingConfig releaseKeystore ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
