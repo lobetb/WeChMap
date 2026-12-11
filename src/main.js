@@ -20,6 +20,7 @@ const tr = t; // alias for places where a local variable `t` (timing) shadows th
 const BASE = import.meta.env.BASE_URL;
 const SP = Object.fromEntries(SPECIES.map((s) => [s.id, s]));
 const PREFS_KEY = 'wechmap-prefs-v1';
+const KOFI_URL = 'https://ko-fi.com/blobet';
 
 const state = {
   species: 'all',
@@ -1072,7 +1073,13 @@ function showMenu() {
      <label class="toggle"><input type="checkbox" data-ov="gbif" ${ov.gbif ? 'checked' : ''}> ${esc(t('menu.ovGbif'))}</label>
      <label class="toggle"><input type="checkbox" data-ov="soil" ${ov.soil ? 'checked' : ''}> ${esc(t('menu.ovSoil'))}</label>
      <label class="toggle"><input type="checkbox" data-ov="landcover" ${ov.landcover ? 'checked' : ''}> ${esc(t('menu.ovLand'))}</label>
-     <label class="toggle"><input type="range" id="opacity" min="0.2" max="1" step="0.05" value="${scoreLayer?.options.opacity ?? 0.8}"> ${esc(t('menu.opacity'))}</label>`,
+     <label class="toggle"><input type="range" id="opacity" min="0.2" max="1" step="0.05" value="${scoreLayer?.options.opacity ?? 0.8}"> ${esc(t('menu.opacity'))}</label>
+     <div class="support">
+       <p class="muted small">${esc(t('support.message'))}</p>
+       <a class="btn kofi" href="${KOFI_URL}" target="_blank" rel="noopener" aria-label="${esc(t('support.button'))}">
+         <img src="./icons/kofi_logo.png" alt="Ko-fi" width="120" height="33">
+       </a>
+     </div>`,
     { tall: true },
   );
   $('#mFinds', body).addEventListener('click', showFindsList);

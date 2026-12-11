@@ -257,3 +257,9 @@ table.factors td:last-child { text-align: right; width: 44px; color: var(--muted
 }
 
 .form label[hidden] { display: none; }
+
+/* optional Ko-fi support link at the bottom of the menu */
+.support { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); text-align: center; }
+.support p { margin: 0 0 8px; }
+.btn.kofi { background: #fff; border-color: var(--line); padding: 6px 18px; justify-content: center; }
+.btn.kofi img { display: block; height: 22px; width: auto; }
